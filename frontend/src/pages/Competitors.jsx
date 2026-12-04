@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import StepBar from "../components/StepBar";
 import { api } from "../lib/api";
 import {
@@ -93,12 +94,14 @@ function toPayloadOffer(o) {
 }
 
 export default function Competitors() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const nav = useNavigate();
 
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState(null);
   const [offer, setOffer] = useState(EMPTY_OFFER());
+  const [readStates, setReadStates] = useState({});
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -135,6 +138,35 @@ export default function Competitors() {
 
   const removeRow = (idx) => {
     setRows((prev) => (prev.length <= 1 ? [BLANK_ROW()] : prev.filter((_, i) => i !== idx)));
+  };
+
+  const readWebsite = async (idx) => {
+    const url = (rows[idx]?.website_url || "").trim();
+    if (url.length < 4) return;
+    setReadStates((prev) => ({ ...prev, [idx]: { loading: true, message: "", prices: [] } }));
+    try {
+      const res = await api(`/api/ideas/${id}/competitors/read`, {
+        method: "POST",
+        body: { url },
+      });
+      if (res.readable && res.title && !rows[idx].name.trim()) {
+        updateRow(idx, "name", res.title.slice(0, 120));
+      }
+      setReadStates((prev) => ({
+        ...prev,
+        [idx]: {
+          loading: false,
+          readable: res.readable,
+          message: res.message,
+          prices: res.prices || [],
+        },
+      }));
+    } catch (e) {
+      setReadStates((prev) => ({
+        ...prev,
+        [idx]: { loading: false, readable: false, message: e.message, prices: [] },
+      }));
+    }
   };
 
   const applyScenario = (name) => {
@@ -188,7 +220,7 @@ export default function Competitors() {
     <div className="mx-auto max-w-[1120px] p-6">
       <StepBar id={id} current={3} />
       <p className="text-sm text-[#5F625B]">{title}</p>
-      <h1 className="mb-4 text-2xl font-semibold">How do you compare with competitors?</h1>
+      <h1 className="mb-4 text-2xl font-semibold">{t("competitors.heading")}</h1>
 
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">
@@ -255,13 +287,23 @@ export default function Competitors() {
                     />
                   </label>
                   <label className="text-xs">Website link (optional)
-                    <input
-                      type="url"
-                      className={box}
-                      placeholder="https://..."
-                      value={row.website_url}
-                      onChange={(e) => updateRow(idx, "website_url", e.target.value)}
-                    />
+                    <div className="mt-1 flex gap-1">
+                      <input
+                        type="url"
+                        className="w-full rounded-lg border border-[#CFCDC2] bg-white p-2 text-sm"
+                        placeholder="https://..."
+                        value={row.website_url}
+                        onChange={(e) => updateRow(idx, "website_url", e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => readWebsite(idx)}
+                        disabled={(row.website_url || "").trim().length < 4 || readStates[idx]?.loading}
+                        className="shrink-0 rounded-lg border border-[#2F6F5E] px-2 py-1 text-xs text-[#2F6F5E] disabled:opacity-40"
+                      >
+                        {readStates[idx]?.loading ? t("competitors.reading") : t("competitors.readWebsite")}
+                      </button>
+                    </div>
                   </label>
                   <label className="text-xs">Price (₹)
                     <input
@@ -274,6 +316,28 @@ export default function Competitors() {
                     />
                   </label>
                 </div>
+
+                {readStates[idx]?.message && (
+                  <div className="rounded bg-white p-2 text-xs">
+                    <p className={readStates[idx].readable ? "text-[#2F6F5E]" : "text-[#C0463A]"}>
+                      {readStates[idx].message}
+                    </p>
+                    {readStates[idx].prices?.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {readStates[idx].prices.map((p, pi) => (
+                          <button
+                            key={pi}
+                            type="button"
+                            onClick={() => updateRow(idx, "price", String(p.value))}
+                            className="rounded-full border border-[#2F6F5E] px-2 py-0.5 text-xs text-[#2F6F5E]"
+                          >
+                            Use ₹{p.value}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid gap-2 sm:grid-cols-3">
                   <label className="text-xs">Freshness / quality

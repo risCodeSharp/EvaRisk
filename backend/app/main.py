@@ -1,7 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, ideas, assess, prices, competitors, standout
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.limiter import limiter
+from app.routers import auth, ideas, assess, prices, competitors, standout, pricing, tests, public, summary, compare, admin
 app = FastAPI(title="AI Startup Analyzer")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # CORS configuration
 app.add_middleware(
@@ -23,3 +28,9 @@ app.include_router(assess.router)
 app.include_router(prices.router)
 app.include_router(competitors.router)
 app.include_router(standout.router)
+app.include_router(pricing.router)
+app.include_router(tests.router)
+app.include_router(public.router)
+app.include_router(summary.router)
+app.include_router(compare.router)
+app.include_router(admin.router)

@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "brand": "Idea Evaluator",
+    "home": "Home",
+    "ideas": "Ideas",
+    "compare": "Compare",
+    "admin": "Admin",
+    "settings": "Settings",
+    "guide": "Guide",
+    "login": "Login",
+    "logout": "Log out"
+  },
+  "home": {
+    "title": "Idea Evaluator",
+    "subtitle": "Explain your idea, test its potential with clear rules and real evidence, and see a transparent summary.",
+    "getStarted": "Start evaluating",
+    "sampleNote": "Every score, reality check, and timeline comes from written rules — never from guesswork.",
+    "disclaimer": "Results are estimates based on your inputs and rules, not financial or legal advice."
+  },
+  "steps": {
+    "idea": "Your idea",
+    "potential": "Potential",
+    "competitors": "Competitors",
+    "pricing": "Improve and price",
+    "tests": "Test",
+    "summary": "Summary"
+  },
+  "dashboard": {
+    "title": "Your ideas",
+    "startNew": "Start new idea",
+    "compareSelected": "Compare selected",
+    "empty": "No ideas yet. Click \"Start new idea\" to begin."
+  },
+  "competitors": {
+    "heading": "How do you compare with competitors?",
+    "readWebsite": "Read website",
+    "reading": "Reading...",
+    "save": "Save",
+    "next": "Next: stand out"
+  },
+  "summary": {
+    "heading": "Final summary",
+    "successRate": "Estimated success rate",
+    "costToStart": "Cost to start",
+    "firstProfit": "First profit",
+    "payback": "Money back (payback)",
+    "downloadPdf": "Download PDF",
+    "viewSources": "View sources"
+  },
+  "admin": {
+    "heading": "Admin: Scoring rules and moderation",
+    "activeVersion": "Active rule version",
+    "saveVersion": "Save new rule version",
+    "history": "Rule version history",
+    "moderation": "Recent public test responses"
+  }
+}

@@ -75,3 +75,22 @@ class CompetitorsStateOut(BaseModel):
     competitors: list[CompetitorIn]
     offer: OfferIn
     comparison: CompareOut
+
+
+class CompetitorReadIn(BaseModel):
+    url: str = Field(min_length=4, max_length=500)
+
+
+class FoundPriceOut(BaseModel):
+    value: float
+    label: str
+
+
+class CompetitorReadOut(BaseModel):
+    readable: bool
+    message: str = ""
+    url: str
+    title: str = ""
+    retrieved_at: Optional[str] = None
+    source_id: Optional[int] = None
+    prices: list[FoundPriceOut] = []

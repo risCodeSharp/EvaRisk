@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime
+from typing import Optional
+from sqlalchemy import Boolean, String, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
@@ -17,6 +18,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     language: Mapped[str] = mapped_column(String(10), default="en")
     role: Mapped[str] = mapped_column(String(10), default="owner")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    verify_token: Mapped[Optional[str]] = mapped_column(String(64))
+    reset_token: Mapped[Optional[str]] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now
     )

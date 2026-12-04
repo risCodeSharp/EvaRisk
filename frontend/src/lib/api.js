@@ -1,13 +1,17 @@
 const BASE = "http://127.0.0.1:8000";
 
 export const getToken = () => localStorage.getItem("token");
-export const setSession = (token, name) => {
+export const getRole = () => localStorage.getItem("role") || "owner";
+export const setSession = (token, name, role = "owner", language = "en") => {
   localStorage.setItem("token", token);
   localStorage.setItem("name", name);
+  localStorage.setItem("role", role || "owner");
+  if (language) localStorage.setItem("lang", language);
 };
 export const clearSession = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("name");
+  localStorage.removeItem("role");
 };
 
 async function handle(res, token) {

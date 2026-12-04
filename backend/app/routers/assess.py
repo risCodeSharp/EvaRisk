@@ -7,6 +7,7 @@ from app.deps import current_user
 from app.models import User, Idea, Assessment, AssessmentDimension, RealityFlag, Competitor
 from app.schemas.assessment import AssessIn, AssessOut
 from app.services.compare import median_price
+from app.services.rules import get_active_rule_version
 from app.services.scoring import RULES, PotentialInput, score_potential
 
 router = APIRouter(prefix="/api/ideas", tags=["assess"])
@@ -62,15 +63,20 @@ def assess(
 ):
     idea = own_idea(idea_id, user, db)
 
+    rule_row, active_params = get_active_rule_version(db)
+    pot_rules = active_params.get("potential", RULES)
+
     step3_price = _step3_market_price(idea.id, db)
     effective_market = data.market_price if data.market_price is not None else step3_price
     result = score_potential(
         PotentialInput(**data.model_dump(exclude={"market_price", "market_source"})),
         market_price=effective_market,
+        rules=pot_rules,
     )
 
     row = Assessment(
         idea_id=idea.id,
+        rule_version=rule_row.name,
         price=data.price, cost_per_unit=data.cost_per_unit, budget=data.budget,
         customers_per_month=data.customers_per_month, buy_share=data.buy_share,
         competition=data.competition, proof=data.proof,
@@ -85,12 +91,12 @@ def assess(
     for name, value in result.dimensions.items():
         db.add(AssessmentDimension(
             assessment_id=row.id, name=name, value=value,
-            weight=RULES["weights"][name],
+            weight=pot_rules["weights"][name],
         ))
     for f in result.flags:
         db.add(RealityFlag(
             idea_id=idea.id, assessment_id=row.id, step=2, code=f.code,
-            message=f.message, penalty=RULES["flag_penalty_each"],
+            message=f.message, penalty=pot_rules["flag_penalty_each"],
         ))
 
     idea.current_step = max(idea.current_step or 1, 2)

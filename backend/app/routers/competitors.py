@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import current_user
-from app.models import User, Competitor, Offer, RealityFlag
+from app.models import User, Competitor, Offer, RealityFlag, Source
 from app.routers.ideas import own_idea
 from app.schemas.competitor import (
     CompetitorIn,
@@ -14,7 +14,10 @@ from app.schemas.competitor import (
     CompetitorsSaveIn,
     CompareOut,
     CompetitorsStateOut,
+    CompetitorReadIn,
+    CompetitorReadOut,
 )
+from app.services.competitor_reader import read_prices
 from app.services.compare import (
     CompetitorItem,
     OfferItem,
@@ -166,3 +169,47 @@ def compare(
     _sync_step3_flags(idea.id, res, db)
     db.commit()
     return _to_compare_out(res)
+
+
+@router.post("/{idea_id}/competitors/read", response_model=CompetitorReadOut)
+def read_competitor_page(
+    idea_id: int,
+    data: CompetitorReadIn,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    idea = own_idea(idea_id, user, db)
+    res = read_prices(data.url.strip())
+    if not res["readable"]:
+        return CompetitorReadOut(
+            readable=False,
+            message=res["message"],
+            url=res["url"],
+        )
+
+    src = Source(
+        idea_id=idea.id,
+        kind="competitor website",
+        title=(res["title"] or res["url"])[:200],
+        url=res["url"],
+        retrieved_at=res["retrieved_at"],
+        used_for="Step 3 competitor website reading",
+    )
+    db.add(src)
+    db.commit()
+    db.refresh(src)
+
+    msg = (
+        "Page read. Click a price to use it, or edit by hand."
+        if res["prices"]
+        else "Page read, but no rupee prices were found. Enter the price by hand."
+    )
+    return CompetitorReadOut(
+        readable=True,
+        message=msg,
+        url=res["url"],
+        title=res["title"],
+        retrieved_at=res["retrieved_at"].isoformat() if res["retrieved_at"] else None,
+        source_id=src.id,
+        prices=res["prices"],
+    )

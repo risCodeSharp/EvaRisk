@@ -10,6 +10,16 @@ import Idea from './pages/Idea'
 import Potential from './pages/Potential'
 import Competitors from './pages/Competitors'
 import Standout from './pages/Standout'
+import Pricing from './pages/Pricing'
+import Tests from './pages/Tests'
+import PublicTest from './pages/PublicTest'
+import Summary from './pages/Summary'
+import Sources from './pages/Sources'
+import Compare from './pages/Compare'
+import Admin from './pages/Admin'
+import Settings from './pages/Settings'
+import ForgotPassword from './pages/ForgotPassword'
+import Guide from './pages/Guide'
 
 function App() {
   return (
@@ -20,6 +30,8 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/guide" element={<Guide />} />
         <Route
           path="/ideas"
           element={
@@ -64,7 +76,57 @@ function App() {
           path="/ideas/:id/pricing"
           element={
             <RequireAuth>
-              <div className="p-6">Step 4 Improve and price page coming in Task 8</div>
+              <Pricing />
+            </RequireAuth>
+          }
+        />
+        <Route path="/t/:token" element={<PublicTest />} />
+        <Route path="/s/:token" element={<Summary />} />
+        <Route
+          path="/compare"
+          element={
+            <RequireAuth>
+              <Compare />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth>
+              <Admin />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <RequireAuth>
+              <Settings />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ideas/:id/tests"
+          element={
+            <RequireAuth>
+              <Tests />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ideas/:id/summary"
+          element={
+            <RequireAuth>
+              <Summary />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ideas/:id/sources"
+          element={
+            <RequireAuth>
+              <Sources />
             </RequireAuth>
           }
         />

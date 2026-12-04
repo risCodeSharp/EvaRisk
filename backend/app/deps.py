@@ -15,3 +15,9 @@ def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer),
     if not user:
         raise HTTPException(401, "Invalid or expired token")
     return user
+
+
+def admin_user(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admin access required")
+    return user

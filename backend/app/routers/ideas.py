@@ -12,7 +12,9 @@ from app.database import get_db
 from app.deps import current_user
 from app.models import (
     User, Idea, Draft, IdeaFile, Assessment, AssessmentDimension, RealityFlag,
-    Competitor, Offer, PlanItem, StandoutConfig,
+    Competitor, Offer, PlanItem, StandoutConfig, PricingPlan, StartupCost,
+    Test, TestQuestion, TestResponse, TestAnswer, TestResult,
+    Source, Insight, FinalSummary,
 )
 from app.schemas.idea import IdeaIn, IdeaOut, DraftIn, IdeaFileOut
 
@@ -37,6 +39,28 @@ def own_idea(idea_id: int, user: User, db: Session) -> Idea:
     return idea
 
 
+def _idea_out(idea: Idea, db: Session) -> IdeaOut:
+    scores = db.scalars(
+        select(Assessment.total_score)
+        .where(Assessment.idea_id == idea.id)
+        .order_by(Assessment.id.desc())
+        .limit(2)
+    ).all()
+    latest_score = scores[0] if len(scores) >= 1 else None
+    score_change = (scores[0] - scores[1]) if len(scores) >= 2 else None
+    latest_summary = db.scalars(
+        select(FinalSummary.success_rate)
+        .where(FinalSummary.idea_id == idea.id)
+        .order_by(FinalSummary.id.desc())
+        .limit(1)
+    ).first()
+    base = IdeaOut.model_validate(idea)
+    base.latest_score = latest_score
+    base.score_change = score_change
+    base.success_rate = latest_summary
+    return base
+
+
 @router.get("", response_model=list[IdeaOut])
 def list_ideas(
     user: User = Depends(current_user),
@@ -46,7 +70,7 @@ def list_ideas(
         Idea.user_id == user.id
     ).order_by(Idea.updated_at.desc())
 
-    return db.scalars(q).all()
+    return [_idea_out(i, db) for i in db.scalars(q).all()]
 
 
 @router.post("", response_model=IdeaOut, status_code=201)
@@ -96,6 +120,42 @@ def update_idea(
     return idea
 
 
+@router.post("/{idea_id}/duplicate", response_model=IdeaOut, status_code=201)
+def duplicate_idea(
+    idea_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    src = own_idea(idea_id, user, db)
+    copy = Idea(
+        user_id=user.id,
+        title=f"{src.title} (Copy)"[:120],
+        business_type=src.business_type,
+        idea_text=src.idea_text,
+        who_for=src.who_for,
+        problem=src.problem,
+        revenue_model=src.revenue_model,
+        product_description=src.product_description,
+        rough_price=src.rough_price,
+        city=src.city,
+        state=src.state,
+        area_type=src.area_type,
+        reach=src.reach,
+        experience=src.experience,
+        team=src.team,
+        budget_band=src.budget_band,
+        hours_band=src.hours_band,
+        stage=src.stage,
+        report_language=src.report_language,
+        current_step=1,
+        status="draft",
+    )
+    db.add(copy)
+    db.commit()
+    db.refresh(copy)
+    return _idea_out(copy, db)
+
+
 @router.delete("/{idea_id}", status_code=204)
 def delete_idea(
     idea_id: int,
@@ -119,6 +179,26 @@ def delete_idea(
     db.query(Offer).filter(Offer.idea_id == idea.id).delete()
     db.query(PlanItem).filter(PlanItem.idea_id == idea.id).delete()
     db.query(StandoutConfig).filter(StandoutConfig.idea_id == idea.id).delete()
+    p_ids = db.scalars(select(PricingPlan.id).where(PricingPlan.idea_id == idea.id)).all()
+    if p_ids:
+        db.query(StartupCost).filter(
+            StartupCost.pricing_plan_id.in_(p_ids)
+        ).delete(synchronize_session=False)
+    db.query(PricingPlan).filter(PricingPlan.idea_id == idea.id).delete()
+    t_ids = db.scalars(select(Test.id).where(Test.idea_id == idea.id)).all()
+    if t_ids:
+        r_ids = db.scalars(select(TestResponse.id).where(TestResponse.test_id.in_(t_ids))).all()
+        if r_ids:
+            db.query(TestAnswer).filter(
+                TestAnswer.response_id.in_(r_ids)
+            ).delete(synchronize_session=False)
+        db.query(TestResponse).filter(TestResponse.test_id.in_(t_ids)).delete(synchronize_session=False)
+        db.query(TestQuestion).filter(TestQuestion.test_id.in_(t_ids)).delete(synchronize_session=False)
+    db.query(Test).filter(Test.idea_id == idea.id).delete()
+    db.query(TestResult).filter(TestResult.idea_id == idea.id).delete()
+    db.query(Insight).filter(Insight.idea_id == idea.id).delete()
+    db.query(Source).filter(Source.idea_id == idea.id).delete()
+    db.query(FinalSummary).filter(FinalSummary.idea_id == idea.id).delete()
 
     db.query(Draft).filter(
         Draft.idea_id == idea.id

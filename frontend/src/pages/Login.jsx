@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, setSession } from "../lib/api";
+import i18n from "../i18n";
 
 export default function Login() {
   const nav = useNavigate();
@@ -16,7 +17,8 @@ export default function Login() {
     setBusy(true);
     try {
       const r = await api("/api/auth/login", { method: "POST", body: form });
-      setSession(r.token, r.name);
+      setSession(r.token, r.name, r.role, r.language);
+      if (r.language) i18n.changeLanguage(r.language);
       nav("/ideas");
     } catch (err) {
       setError(err.message);
@@ -44,6 +46,7 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-3 text-sm">New here? <Link className="text-[#2F6F5E] underline" to="/register">Create an account</Link></p>
+      <p className="mt-1 text-sm"><Link className="text-[#5F625B] underline" to="/forgot-password">Forgot password?</Link></p>
     </div>
   );
 }

@@ -98,6 +98,9 @@ class IdeaOut(IdeaBase):
     current_step: int
     status: str
     updated_at: datetime
+    latest_score: Optional[int] = None
+    score_change: Optional[int] = None
+    success_rate: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 

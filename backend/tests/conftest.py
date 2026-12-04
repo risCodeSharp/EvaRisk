@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
+from app.limiter import limiter
 from app.main import app
 from app import models  # noqa: F401  (registers the tables, does not overwrite `app`)
 
@@ -23,6 +24,7 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override
+    limiter._storage.reset()
     yield TestClient(app)
     app.dependency_overrides.clear()
 

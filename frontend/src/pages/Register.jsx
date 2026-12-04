@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, setSession } from "../lib/api";
+import i18n from "../i18n";
 
 export default function Register() {
   const nav = useNavigate();
@@ -16,7 +17,8 @@ export default function Register() {
     setBusy(true);
     try {
       const r = await api("/api/auth/register", { method: "POST", body: form });
-      setSession(r.token, r.name);
+      setSession(r.token, r.name, r.role, r.language);
+      if (r.language) i18n.changeLanguage(r.language);
       nav("/ideas");
     } catch (err) {
       setError(err.message);

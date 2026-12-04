@@ -1,4 +1,7 @@
 // Frontend mirror of backend/app/services/standout.py (sections 19, 20.5).
+import { formatInr } from "./format";
+export { formatInr };
+
 export const STANDOUT_RULES = {
   pointsCap: 15,
   scoreFactor: 0.5,
@@ -11,11 +14,6 @@ export const STANDOUT_RULES = {
 };
 
 export const GOALS = ["All", "Quality", "Convenience", "Price", "Trust", "Growth"];
-
-export function formatInr(amount) {
-  const n = Math.round(Number(amount) || 0);
-  return new Intl.NumberFormat("en-IN").format(n);
-}
 
 export function evaluateStandout(
   items,

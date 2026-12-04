@@ -1,0 +1,204 @@
+"""Step 5 evidence score and reality checks. Pure functions, no database access (sections 6.3, 6.4, 6.7, 20.5)."""
+from dataclasses import dataclass, field
+from math import floor
+from typing import Optional
+
+EVIDENCE_RULES = {
+    "weights": {"interviews": 0.20, "survey": 0.30, "waitlist": 0.30, "price_test": 0.20},
+    "pass_credit": 1.0,
+    "fail_credit": 0.4,
+    "flag_penalty": 12,
+    "min_interviews": 10,
+    "min_interview_yes_pct": 0.70,
+    "min_survey_answers": 30,
+    "min_survey_pay_pct": 0.40,
+    "price_test_min_pct": 30,
+    "price_test_max_pct": 80,
+    "bias_survey_pct": 0.85,
+}
+
+
+@dataclass
+class EvidenceInput:
+    selected_types: list[str] = field(default_factory=lambda: ["interviews", "survey", "waitlist", "price_test"])
+    interviews_people: Optional[int] = None
+    interviews_yes: Optional[int] = None
+    survey_answers: Optional[int] = None
+    survey_would_pay: Optional[int] = None
+    waitlist_signups: Optional[int] = None
+    waitlist_target: Optional[int] = 20
+    price_test_accepted_percent: Optional[float] = None
+
+
+@dataclass
+class TestStatusOut:
+    test_type: str
+    has_results: bool
+    passed: Optional[bool]
+    credit: float
+    summary: str
+
+
+@dataclass
+class EvidenceFlag:
+    code: str
+    message: str
+
+
+@dataclass
+class EvidenceResult:
+    has_results: bool
+    evidence_score: int
+    band: str
+    confidence: str
+    unreliable: bool
+    old_validation_score: int
+    new_validation_score: int
+    validation_change: int
+    statuses: list[TestStatusOut] = field(default_factory=list)
+    flags: list[EvidenceFlag] = field(default_factory=list)
+
+
+def _round(x: float) -> int:
+    return int(floor(x + 0.5))
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
+def band_for_evidence(score: int) -> str:
+    if score < 25:
+        return "Weak proof"
+    if score < 50:
+        return "Some proof"
+    if score < 75:
+        return "Good proof"
+    return "Strong proof"
+
+
+def evaluate_evidence(
+    inp: EvidenceInput,
+    old_proof_score: int = 30,
+    rules: dict = EVIDENCE_RULES,
+) -> EvidenceResult:
+    chosen = set(inp.selected_types or [])
+    weights = rules["weights"]
+    flags: list[EvidenceFlag] = []
+    flag_codes: set[str] = set()
+
+    def add_flag(code: str, message: str):
+        if code not in flag_codes:
+            flag_codes.add(code)
+            flags.append(EvidenceFlag(code, message))
+
+    statuses: list[TestStatusOut] = []
+    weighted_credit = 0.0
+    weights_used = 0.0
+    usable_count = 0
+
+    # 1. Interviews
+    if "interviews" in chosen:
+        p = inp.interviews_people
+        y = inp.interviews_yes
+        if p is not None and y is not None and y > p:
+            add_flag("MORE_YES_THAN_PEOPLE", "More yes answers than people — interview result ignored.")
+            statuses.append(TestStatusOut("interviews", False, None, 0.0, "Ignored (yes exceeds people)"))
+        elif p is not None and p > 0:
+            yes_val = y or 0
+            passed = p >= rules["min_interviews"] and (yes_val / p) >= rules["min_interview_yes_pct"]
+            credit = rules["pass_credit"] if passed else rules["fail_credit"]
+            weighted_credit += credit * weights["interviews"]
+            weights_used += weights["interviews"]
+            usable_count += 1
+            if p < rules["min_interviews"]:
+                add_flag("SMALL_SAMPLE", "Fewer than 10 interviews or fewer than 30 survey answers.")
+            if yes_val == p:
+                add_flag("POSSIBLE_BIAS", "Everyone said yes, or over 85% would pay — check for bias.")
+            statuses.append(TestStatusOut("interviews", True, passed, credit, f"{yes_val} of {p} yes"))
+        else:
+            statuses.append(TestStatusOut("interviews", False, None, 0.0, "No results yet"))
+
+    # 2. Survey
+    if "survey" in chosen:
+        ans = inp.survey_answers
+        pay = inp.survey_would_pay
+        if ans is not None and ans > 0:
+            pay_val = min(ans, pay or 0)
+            passed = ans >= rules["min_survey_answers"] and (pay_val / ans) >= rules["min_survey_pay_pct"]
+            credit = rules["pass_credit"] if passed else rules["fail_credit"]
+            weighted_credit += credit * weights["survey"]
+            weights_used += weights["survey"]
+            usable_count += 1
+            if ans < rules["min_survey_answers"]:
+                add_flag("SMALL_SAMPLE", "Fewer than 10 interviews or fewer than 30 survey answers.")
+            if (pay_val / ans) > rules["bias_survey_pct"]:
+                add_flag("POSSIBLE_BIAS", "Everyone said yes, or over 85% would pay — check for bias.")
+            statuses.append(TestStatusOut("survey", True, passed, credit, f"{pay_val} of {ans} would pay"))
+        else:
+            statuses.append(TestStatusOut("survey", False, None, 0.0, "No results yet"))
+
+    # 3. Waitlist
+    if "waitlist" in chosen:
+        sig = inp.waitlist_signups
+        tgt = inp.waitlist_target
+        if sig is not None and tgt is not None and tgt > 0:
+            passed = sig >= tgt
+            credit = rules["pass_credit"] if passed else rules["fail_credit"]
+            weighted_credit += credit * weights["waitlist"]
+            weights_used += weights["waitlist"]
+            usable_count += 1
+            statuses.append(TestStatusOut("waitlist", True, passed, credit, f"{sig} of {tgt} signups"))
+        else:
+            statuses.append(TestStatusOut("waitlist", False, None, 0.0, "No results yet"))
+
+    # 4. Price test
+    if "price_test" in chosen:
+        pct = inp.price_test_accepted_percent
+        if pct is not None:
+            passed = rules["price_test_min_pct"] <= pct <= rules["price_test_max_pct"]
+            credit = rules["pass_credit"] if passed else rules["fail_credit"]
+            weighted_credit += credit * weights["price_test"]
+            weights_used += weights["price_test"]
+            usable_count += 1
+            if pct > rules["price_test_max_pct"]:
+                add_flag("PRICE_TOO_LOW", "Over 80% accepted the tested price — your price may be too low.")
+            pct_str = f"{int(pct)}" if float(pct).is_integer() else f"{pct:.1f}"
+            statuses.append(TestStatusOut("price_test", True, passed, credit, f"{pct_str}% accepted price"))
+        else:
+            statuses.append(TestStatusOut("price_test", False, None, 0.0, "No results yet"))
+
+    if weights_used > 0:
+        raw = (weighted_credit / weights_used) * 100 - rules["flag_penalty"] * len(flags)
+        evidence_score = _round(_clamp(raw, 0, 100))
+        has_results = True
+    else:
+        evidence_score = 0
+        has_results = False
+
+    unreliable = len(flags) >= 2
+    if len(flags) >= 2 or usable_count == 0:
+        confidence = "Low"
+    elif usable_count >= 3 and len(flags) == 0:
+        confidence = "High"
+    else:
+        confidence = "Medium"
+
+    new_validation = (
+        _round(0.4 * old_proof_score + 0.6 * evidence_score)
+        if has_results
+        else old_proof_score
+    )
+
+    return EvidenceResult(
+        has_results=has_results,
+        evidence_score=evidence_score,
+        band=band_for_evidence(evidence_score),
+        confidence=confidence,
+        unreliable=unreliable,
+        old_validation_score=old_proof_score,
+        new_validation_score=new_validation,
+        validation_change=new_validation - old_proof_score,
+        statuses=statuses,
+        flags=flags,
+    )
