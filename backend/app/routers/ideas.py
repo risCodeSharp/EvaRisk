@@ -70,6 +70,8 @@ def update_idea(
     idea = own_idea(idea_id, user, db)
 
     for key, value in data.model_dump(exclude_unset=True).items():
+        if key == "title" and value is None:
+            continue  # title cannot be empty
         setattr(idea, key, value)
 
     db.commit()
