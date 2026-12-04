@@ -104,3 +104,12 @@ class IdeaOut(IdeaBase):
 
 class DraftIn(BaseModel):
     snapshot: dict
+
+
+class IdeaFileOut(BaseModel):
+    id: int
+    file_name: str
+    mime_type: str
+    size_bytes: int
+
+    model_config = ConfigDict(from_attributes=True)

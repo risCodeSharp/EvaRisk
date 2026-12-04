@@ -6,6 +6,7 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Idea from './pages/Idea'
 
 function App() {
   return (
@@ -21,6 +22,22 @@ function App() {
           element={
             <RequireAuth>
               <Dashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ideas/:id/idea"
+          element={
+            <RequireAuth>
+              <Idea />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/ideas/:id/potential"
+          element={
+            <RequireAuth>
+              <div className="p-6">Step 2 page coming in Task 5</div>
             </RequireAuth>
           }
         />

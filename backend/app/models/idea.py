@@ -57,3 +57,16 @@ class Draft(Base):
     saved_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now
     )
+
+
+class IdeaFile(Base):
+    __tablename__ = "idea_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    idea_id: Mapped[int] = mapped_column(
+        ForeignKey("ideas.id", ondelete="CASCADE"), index=True
+    )
+    file_name: Mapped[str] = mapped_column(String(255))
+    file_path: Mapped[str] = mapped_column(String(500))
+    mime_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)

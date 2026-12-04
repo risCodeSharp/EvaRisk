@@ -1,15 +1,28 @@
 import json
+import os
+import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import config
 from app.database import get_db
 from app.deps import current_user
-from app.models import User, Idea, Draft
-from app.schemas.idea import IdeaIn, IdeaOut, DraftIn
+from app.models import User, Idea, Draft, IdeaFile
+from app.schemas.idea import IdeaIn, IdeaOut, DraftIn, IdeaFileOut
 
 router = APIRouter(prefix="/api/ideas", tags=["ideas"])
+
+MAX_FILE_BYTES = 5 * 1024 * 1024
+MAX_FILES_PER_IDEA = 10
+ALLOWED_TYPES = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+    ".webp": "image/webp", ".pdf": "application/pdf", ".txt": "text/plain",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
 
 
 def own_idea(idea_id: int, user: User, db: Session) -> Idea:
@@ -88,6 +101,10 @@ def delete_idea(
 ):
     idea = own_idea(idea_id, user, db)
 
+    for f in db.scalars(select(IdeaFile).where(IdeaFile.idea_id == idea.id)).all():
+        Path(f.file_path).unlink(missing_ok=True)
+    db.query(IdeaFile).filter(IdeaFile.idea_id == idea.id).delete()
+
     db.query(Draft).filter(
         Draft.idea_id == idea.id
     ).delete()
@@ -141,3 +158,73 @@ def get_draft(
         "snapshot": json.loads(draft.snapshot_json),
         "saved_at": draft.saved_at
     }
+
+
+@router.get("/{idea_id}/files", response_model=list[IdeaFileOut])
+def list_files(
+    idea_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    own_idea(idea_id, user, db)
+    return db.scalars(
+        select(IdeaFile).where(IdeaFile.idea_id == idea_id).order_by(IdeaFile.id)
+    ).all()
+
+
+@router.post("/{idea_id}/files", response_model=IdeaFileOut, status_code=201)
+def upload_file(
+    idea_id: int,
+    file: UploadFile = File(...),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    own_idea(idea_id, user, db)
+
+    name = os.path.basename(file.filename or "").strip()
+    ext = os.path.splitext(name)[1].lower()
+    if not name or ext not in ALLOWED_TYPES:
+        raise HTTPException(415, "Only photos (JPG, PNG, WEBP) and documents (PDF, DOC, DOCX, TXT) are allowed")
+
+    count = len(db.scalars(select(IdeaFile).where(IdeaFile.idea_id == idea_id)).all())
+    if count >= MAX_FILES_PER_IDEA:
+        raise HTTPException(400, f"You can attach up to {MAX_FILES_PER_IDEA} files")
+
+    data = file.file.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:
+        raise HTTPException(413, "Each file must be 5 MB or smaller")
+    if len(data) == 0:
+        raise HTTPException(400, "The file is empty")
+
+    folder = Path(config.UPLOAD_DIR) / str(idea_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{uuid.uuid4().hex}{ext}"
+    path.write_bytes(data)
+
+    row = IdeaFile(
+        idea_id=idea_id,
+        file_name=name[:255],
+        file_path=str(path),
+        mime_type=ALLOWED_TYPES[ext],
+        size_bytes=len(data),
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/{idea_id}/files/{file_id}", status_code=204)
+def delete_file(
+    idea_id: int,
+    file_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    own_idea(idea_id, user, db)
+    row = db.get(IdeaFile, file_id)
+    if not row or row.idea_id != idea_id:
+        raise HTTPException(404, "File not found")
+    Path(row.file_path).unlink(missing_ok=True)
+    db.delete(row)
+    db.commit()

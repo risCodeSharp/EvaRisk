@@ -57,7 +57,7 @@ export default function Dashboard() {
                   <td className="p-3 font-medium">{i.title}</td>
                   <td className="p-3">{i.business_type || "-"}</td>
                   <td className="p-3">Step {i.current_step}</td>
-                  <td className="p-3">-</td>
+                  <td className="p-3">{i.updated_at ? new Date(i.updated_at).toLocaleDateString("en-IN") : "-"}</td>
                   <td className="space-x-3 p-3 text-right">
                     <button className="text-[#2F6F5E] underline"
                       onClick={() => nav(`/ideas/${i.id}/idea`)}>Open</button>
