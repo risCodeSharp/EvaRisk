@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, setSession } from "../lib/api";
+import { fetch, setSession } from "../lib/api";
 
 export default function Login() {
   const nav = useNavigate();
