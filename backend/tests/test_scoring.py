@@ -1,0 +1,39 @@
+from app.services.scoring import PotentialInput, score_potential
+
+
+def test_realistic_gives_76_strong_no_flags():
+    r = score_potential(PotentialInput(
+        price=250, cost_per_unit=150, budget=130_000, customers_per_month=400,
+        buy_share=20, competition="few", proof="talked"))
+    assert r.total_score == 76
+    assert r.band == "Strong"
+    assert r.flags == []
+
+
+def test_very_cheap_is_impossible_with_many_flags():
+    r = score_potential(PotentialInput(
+        price=80, cost_per_unit=150, budget=20_000, customers_per_month=1500,
+        buy_share=80, competition="giant", proof="idea"))
+    assert r.band in ("Impossible", "Unlikely")
+    assert len(r.flags) >= 4
+    assert r.confidence == "Low"
+
+
+def test_max_success_is_strong_or_max():
+    r = score_potential(PotentialInput(
+        price=250, cost_per_unit=110, budget=500_000, customers_per_month=800,
+        buy_share=25, competition="few", proof="paying"))
+    assert r.band in ("Strong", "Max success")
+
+
+def test_nothing_filled_uses_defaults():
+    r = score_potential(PotentialInput())
+    assert r.total_score == 38
+    assert r.confidence == "Low"
+    assert len(r.unfilled) == 7
+
+
+def test_price_below_cost_gives_zero_margin_and_flag():
+    r = score_potential(PotentialInput(price=100, cost_per_unit=120))
+    assert r.dimensions["margin"] == 0
+    assert any(f.code == "PRICE_BELOW_COST" for f in r.flags)
