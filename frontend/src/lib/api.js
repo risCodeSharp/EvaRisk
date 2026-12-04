@@ -1,11 +1,39 @@
-const API_URL = 'http://127.0.0.1:8000'
+const BASE = "http://127.0.0.1:8000";
 
-export async function apiFetch(endpoint) {
-  const response = await fetch(`${API_URL}${endpoint}`)
+export const getToken = () => localStorage.getItem("token");
+export const setSession = (token, name) => {
+  localStorage.setItem("token", token);
+  localStorage.setItem("name", name);
+};
+export const clearSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("name");
+};
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status}`)
+export async function api(path, { method = "GET", body } = {}) {
+  const headers = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(BASE + path, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (res.status === 401 && token) {
+    clearSession();
+    window.location.href = "/login";
+    return;
   }
+  if (res.status === 204) return null;
 
-  return response.json()
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = Array.isArray(data.detail)
+      ? data.detail.map((d) => d.msg).join(", ")
+      : data.detail;
+    throw new Error(detail || "Something went wrong");
+  }
+  return data;
 }

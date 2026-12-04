@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiFetch } from '../lib/api'
+import { api } from '../lib/api'
 
 function Home() {
     const [serverStatus, setServerStatus] = useState('Connecting...')
@@ -8,7 +8,7 @@ function Home() {
     useEffect(() => {
         async function checkServer() {
             try {
-                const data = await apiFetch('/api/health')
+                const data = await api('/api/health')
 
                 if (data.status === 'ok') {
                     setServerStatus('Server connected')
