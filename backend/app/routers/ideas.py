@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app import config
 from app.database import get_db
 from app.deps import current_user
-from app.models import User, Idea, Draft, IdeaFile
+from app.models import (
+    User, Idea, Draft, IdeaFile, Assessment, AssessmentDimension, RealityFlag,
+)
 from app.schemas.idea import IdeaIn, IdeaOut, DraftIn, IdeaFileOut
 
 router = APIRouter(prefix="/api/ideas", tags=["ideas"])
@@ -104,6 +106,14 @@ def delete_idea(
     for f in db.scalars(select(IdeaFile).where(IdeaFile.idea_id == idea.id)).all():
         Path(f.file_path).unlink(missing_ok=True)
     db.query(IdeaFile).filter(IdeaFile.idea_id == idea.id).delete()
+
+    a_ids = db.scalars(select(Assessment.id).where(Assessment.idea_id == idea.id)).all()
+    if a_ids:
+        db.query(AssessmentDimension).filter(
+            AssessmentDimension.assessment_id.in_(a_ids)
+        ).delete(synchronize_session=False)
+    db.query(RealityFlag).filter(RealityFlag.idea_id == idea.id).delete()
+    db.query(Assessment).filter(Assessment.idea_id == idea.id).delete()
 
     db.query(Draft).filter(
         Draft.idea_id == idea.id

@@ -20,6 +20,11 @@ export const REVENUE_MODELS = {
 
 export const AREA_TYPES = ["City", "Town", "Village"];
 export const REACHES = ["One city or town", "A few cities", "Online anywhere"];
+export const EXPERIENCE = ["None", "Some", "Strong"];
+export const TEAMS = ["Alone", "With a partner", "Small team"];
+export const BUDGET_BANDS = ["Under 50,000", "50,000 to 5 lakh", "5 to 25 lakh", "Above 25 lakh"];
+export const HOURS = ["Under 10", "10 to 20", "20 to 40", "Full time"];
+export const STAGES = ["Just an idea", "Planning", "Already selling"];
 export const LANGUAGES = ["English", "Hindi", "Marathi"];
 
 // The five details the Next button waits for (section 20.4): [label, field, minimum length]

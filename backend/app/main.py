@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, ideas
+from app.routers import auth, ideas, assess, prices
 app = FastAPI(title="AI Startup Analyzer")
 
 # CORS configuration
@@ -19,3 +19,5 @@ def health_check():
 
 app.include_router(auth.router)
 app.include_router(ideas.router)
+app.include_router(assess.router)
+app.include_router(prices.router)
