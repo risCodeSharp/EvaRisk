@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import current_user
-from app.models import User, Idea, Assessment, AssessmentDimension, RealityFlag
+from app.models import User, Idea, Assessment, AssessmentDimension, RealityFlag, Competitor
 from app.schemas.assessment import AssessIn, AssessOut
+from app.services.compare import median_price
 from app.services.scoring import RULES, PotentialInput, score_potential
 
 router = APIRouter(prefix="/api/ideas", tags=["assess"])
@@ -16,6 +17,16 @@ def own_idea(idea_id: int, user: User, db: Session) -> Idea:
     if not idea or idea.user_id != user.id:
         raise HTTPException(404, "Idea not found")
     return idea
+
+
+def _step3_market_price(idea_id: int, db: Session):
+    prices = [
+        p for p in db.scalars(
+            select(Competitor.price).where(Competitor.idea_id == idea_id)
+        ).all()
+        if p is not None
+    ]
+    return median_price(prices)
 
 
 def to_out(a: Assessment, db: Session) -> AssessOut:
@@ -38,6 +49,7 @@ def to_out(a: Assessment, db: Session) -> AssessOut:
             competition=a.competition, proof=a.proof,
             market_price=a.market_price, market_source=a.market_source,
         ),
+        step3_market_price=_step3_market_price(a.idea_id, db),
     )
 
 
@@ -50,9 +62,11 @@ def assess(
 ):
     idea = own_idea(idea_id, user, db)
 
+    step3_price = _step3_market_price(idea.id, db)
+    effective_market = data.market_price if data.market_price is not None else step3_price
     result = score_potential(
         PotentialInput(**data.model_dump(exclude={"market_price", "market_source"})),
-        market_price=data.market_price,
+        market_price=effective_market,
     )
 
     row = Assessment(

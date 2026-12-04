@@ -12,6 +12,7 @@ from app.database import get_db
 from app.deps import current_user
 from app.models import (
     User, Idea, Draft, IdeaFile, Assessment, AssessmentDimension, RealityFlag,
+    Competitor, Offer, PlanItem, StandoutConfig,
 )
 from app.schemas.idea import IdeaIn, IdeaOut, DraftIn, IdeaFileOut
 
@@ -114,6 +115,10 @@ def delete_idea(
         ).delete(synchronize_session=False)
     db.query(RealityFlag).filter(RealityFlag.idea_id == idea.id).delete()
     db.query(Assessment).filter(Assessment.idea_id == idea.id).delete()
+    db.query(Competitor).filter(Competitor.idea_id == idea.id).delete()
+    db.query(Offer).filter(Offer.idea_id == idea.id).delete()
+    db.query(PlanItem).filter(PlanItem.idea_id == idea.id).delete()
+    db.query(StandoutConfig).filter(StandoutConfig.idea_id == idea.id).delete()
 
     db.query(Draft).filter(
         Draft.idea_id == idea.id

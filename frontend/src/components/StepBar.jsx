@@ -10,7 +10,7 @@ const STEPS = [
   ["Summary", "summary"],
 ];
 // Pages that exist so far. Add a route name here when its page is built.
-const BUILT = ["idea", "potential"];
+const BUILT = ["idea", "potential", "competitors"];
 
 export default function StepBar({ id, current }) {
   return (

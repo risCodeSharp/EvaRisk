@@ -40,6 +40,7 @@ class AssessOut(BaseModel):
     flags: list[FlagOut]
     unfilled: list[str]
     inputs: AssessIn
+    step3_market_price: Optional[float] = None
     rule_version: str
     created_at: datetime
 

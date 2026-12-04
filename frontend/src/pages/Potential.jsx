@@ -58,6 +58,7 @@ export default function Potential() {
   // Market price check (typed, or read from public web pages)
   const [marketPrice, setMarketPrice] = useState("");
   const [marketSource, setMarketSource] = useState("");
+  const [step3Market, setStep3Market] = useState(null);
   const [reads, setReads] = useState([]);
   const [url, setUrl] = useState("");
   const [looking, setLooking] = useState(false);
@@ -80,6 +81,10 @@ export default function Potential() {
           setMarketPrice(str(i.market_price));
           setMarketSource(i.market_source || "");
         } catch { /* no saved assessment yet: start empty */ }
+        try {
+          const cmp = await api(`/api/ideas/${id}/competitors`);
+          setStep3Market(cmp?.comparison?.typical_market_price ?? null);
+        } catch { /* no competitors saved yet */ }
         setForm(f);
       } catch (e) { setError(e.message); }
     })();
@@ -95,8 +100,9 @@ export default function Potential() {
     customers: num(form.customers), buyShare: num(form.buyShare),
     competition: code(form.competition), proof: code(form.proof),
   };
-  const market = num(marketPrice) > 0 ? num(marketPrice) : null;
-  const r = useMemo(() => (inp ? scorePotential(inp, market) : null), [form, marketPrice]); // eslint-disable-line
+  const manualMarket = num(marketPrice) > 0 ? num(marketPrice) : null;
+  const market = manualMarket ?? step3Market;
+  const r = useMemo(() => (inp ? scorePotential(inp, market) : null), [form, marketPrice, step3Market]); // eslint-disable-line
 
   const save = async () => {
     setError(""); setMsg(""); setBusy(true);
@@ -107,7 +113,7 @@ export default function Potential() {
           price: inp.price, cost_per_unit: inp.cost, budget: inp.budget,
           customers_per_month: inp.customers, buy_share: inp.buyShare,
           competition: inp.competition, proof: inp.proof,
-          market_price: market, market_source: market ? marketSource || null : null,
+          market_price: manualMarket, market_source: manualMarket ? marketSource || null : null,
         },
       });
       setMsg(out.total_score === r.total ? `Saved. Score ${out.total_score}` : `Saved. The server score is ${out.total_score}, which differs from the screen. Please tell your developer.`);
@@ -225,9 +231,11 @@ export default function Potential() {
                 onChange={(e) => { const v = e.target.value; setMarketPrice(v); setMarketSource(v ? "Typed by owner" : ""); }} />
             </label>
             <p className="text-xs text-[#5F625B]">
-              {market
-                ? `Using ₹${market} (${marketSource || "Typed by owner"}).`
-                : "Nothing set. The sample price of ₹180 is used until you add a real one."}
+              {manualMarket
+                ? `Using ₹${manualMarket} (${marketSource || "Typed by owner"}).`
+                : step3Market
+                  ? `Using ₹${step3Market} from your Step 3 competitors.`
+                  : "Nothing set. The sample price of ₹180 is used until you add a real one."}
             </p>
 
             <div className="flex gap-2">
