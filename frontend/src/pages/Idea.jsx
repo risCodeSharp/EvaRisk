@@ -12,6 +12,7 @@ import {
   ALERT_DANGER,
   BTN_PRIMARY,
   BTN_SECONDARY,
+  BTN_SECONDARY_XS,
   CHIP_SELECTED,
   CHIP_UNSELECTED,
 } from "../lib/semanticTokens";
@@ -66,6 +67,7 @@ export default function Idea() {
   const [fileMsg, setFileMsg] = useState("");
   const [draftAt, setDraftAt] = useState(null);
   const [clearedBackup, setClearedBackup] = useState(null);
+  const [ideaTextBackup, setIdeaTextBackup] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState("");
   const rec = useRef(null);
@@ -167,6 +169,16 @@ export default function Idea() {
     setForm({ ...EMPTY, report_language: form.report_language });
     setError("");
     setMsg("Form cleared.");
+  };
+  const clearIdeaText = () => {
+    if (!form?.idea_text) return;
+    setIdeaTextBackup(form.idea_text);
+    setForm((f) => ({ ...f, idea_text: "" }));
+  };
+  const undoIdeaText = () => {
+    if (!ideaTextBackup) return;
+    setForm((f) => ({ ...f, idea_text: ideaTextBackup }));
+    setIdeaTextBackup("");
   };
   const undoClear = () => {
     if (!clearedBackup) return;
@@ -464,17 +476,26 @@ export default function Idea() {
         </div>
 
         <div className={card}>
-          <div className="mb-2 flex justify-between text-sm font-semibold">
+          <div className="mb-2 flex items-center justify-between text-sm font-semibold">
             <span className="text-[var(--text)]">Required details</span>
-            <span className={allFilled ? "text-[var(--brand)]" : "text-[var(--muted)]"}>{filled} of {requiredList.length}</span>
+            <span className={allFilled ? "rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-xs font-semibold text-[#B91C1C]" : "text-[var(--muted)]"}>
+              {filled} of {requiredList.length}
+            </span>
           </div>
           <div className="h-2 rounded-full bg-[var(--track)]">
-            <div className="h-2 rounded-full bg-[var(--brand)] transition-all"
+            <div className={`h-2 rounded-full transition-all ${allFilled ? "bg-[#EF4444]" : "bg-[var(--brand)]"}`}
               style={{ width: `${(filled / requiredList.length) * 100}%` }} />
           </div>
           <ul className="mt-3 space-y-1.5 text-sm">
             {status.map((s) => (
-              <li key={s.key} className={s.ok ? "font-medium text-[var(--brand)]" : "text-[var(--muted)]"}>
+              <li
+                key={s.key}
+                className={
+                  s.ok
+                    ? "rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 font-medium text-[#B91C1C]"
+                    : "px-1 text-[var(--muted)]"
+                }
+              >
                 {s.ok ? "✓" : "○"} {s.label}
               </li>
             ))}
@@ -482,14 +503,44 @@ export default function Idea() {
         </div>
 
         <div className={card}>
-          <div className="mb-2 flex justify-between text-sm font-semibold">
-            <span className="text-[var(--text)]">Idea clarity</span>
-            <span style={{ color: CLARITY_COLOR[hints.level] }}>{hints.level}</span>
+          <div className="mb-2.5 flex items-center justify-between gap-2 text-sm font-semibold">
+            <div className="flex items-center gap-2">
+              <span className="text-[var(--text)]">Idea clarity</span>
+              {form.idea_text.trim() !== "" && (
+                <span
+                  className={
+                    hints.level === "Clear"
+                      ? "rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-xs font-semibold text-[#B91C1C]"
+                      : "text-xs font-semibold"
+                  }
+                  style={hints.level === "Clear" ? undefined : { color: CLARITY_COLOR[hints.level] }}
+                >
+                  {hints.level}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={clearIdeaText}
+              disabled={form.idea_text.trim() === ""}
+              className={BTN_SECONDARY_XS}
+            >
+              Clear
+            </button>
           </div>
           {form.idea_text.trim() === "" ? (
-            <p className="text-sm text-[var(--muted)]">Type your idea and we will check how clear it is.</p>
+            <div className="space-y-2">
+              <p className="text-sm text-[var(--muted)]">Type your idea and we will check how clear it is.</p>
+              {ideaTextBackup && (
+                <button type="button" onClick={undoIdeaText} className={BTN_SECONDARY_XS}>
+                  Undo clear
+                </button>
+              )}
+            </div>
           ) : hints.missing.length === 0 ? (
-            <p className="text-sm font-medium text-[var(--brand)]">Your idea covers who, money, how often and detail.</p>
+            <p className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-sm font-medium text-[#B91C1C]">
+              Your idea covers who, money, how often and detail.
+            </p>
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
               {hints.missing.map((m) => <li key={m.key}>{m.hint}</li>)}
