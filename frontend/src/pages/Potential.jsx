@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Globe
 import { api } from "../lib/api";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PriceThreadBanner from "../components/PriceThreadBanner";
 import { scorePotential, isLeanDigitalIdea, defaultMarketPrice, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
 
 function budgetBandToAmount(band) {
@@ -369,6 +370,12 @@ export default function Potential() {
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={2} />
+      <PriceThreadBanner
+        ideaId={id}
+        currentStep={2}
+        activePrice={form.price}
+        onSyncPrice={(p) => setForm((f) => ({ ...f, price: String(p) }))}
+      />
       <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title}</p>
       <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">How strong is the potential?</h1>
 

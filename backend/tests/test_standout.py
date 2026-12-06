@@ -291,3 +291,22 @@ def test_education_idea_gets_category_checklist_not_farming(client):
     assert len(titles) >= 4
     assert all("harvest" not in t.lower() and "farm" not in t.lower() for t in titles)
     assert any("trial" in t.lower() or "cohort" in t.lower() or "hinglish" in t.lower() for t in titles)
+
+
+def test_semantic_concept_embeddings_detect_synonym_overlap():
+    from app.services.ml_standout import analyze_feature_portfolio
+
+    comps = [{"name": "QuickMart", "features": ["Same-day express delivery across city"], "notes": ""}]
+    props = [
+        {"title": "30-min doorstep dispatch", "what_to_do": "Instant local delivery rider fleet", "one_time_cost": 10000, "monthly_cost": 3000},
+        {"title": "Exclusive farmer harvest subscription", "what_to_do": "Zero plastic glass jar deposit club", "one_time_cost": 8000, "monthly_cost": 2000, "hard_to_copy": True},
+    ]
+    res = analyze_feature_portfolio(
+        comps, props,
+        current_score=70, new_score=76, uniqueness=60,
+        one_time_cost=18000, monthly_cost=5000,
+        one_time_budget=30000, monthly_budget=10000,
+    )
+    assert "Semantic Concept" in res["embedding_mode"]
+    assert res["per_item"][0]["max_overlap_pct"] > res["per_item"][1]["max_overlap_pct"]
+    assert "Fast delivery" in res["per_item"][0]["matched_concepts"]

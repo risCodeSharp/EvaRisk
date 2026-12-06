@@ -131,6 +131,7 @@ class MlItemAnalysisOut(BaseModel):
     title: str
     max_overlap_pct: int
     matched_competitor: str = ""
+    matched_concepts: list[str] = []
     novelty_label: str
     copy_risk: str
 
@@ -146,6 +147,7 @@ class AiItemVerdictOut(BaseModel):
 class AiStandoutJudgeOut(BaseModel):
     ml_novelty_score: int
     competitor_features_analyzed: int
+    embedding_mode: str = "Hybrid Semantic Concept + TF-IDF"
     ml_items: list[MlItemAnalysisOut] = []
     ml_checks: list[str] = []
     ai_available: bool

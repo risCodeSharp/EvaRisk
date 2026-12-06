@@ -175,6 +175,15 @@ class ArchivedVersionOut(BaseModel):
     created_at: datetime
 
 
+class BayesianProofOut(BaseModel):
+    effective_sample: float = 0.0
+    raw_rate_pct: float = 0.0
+    posterior_mean_pct: float = 40.0
+    ci_low_pct: float = 0.0
+    ci_high_pct: float = 100.0
+    certainty_label: str = "Low sample — noisy"
+
+
 class TestsStateOut(BaseModel):
     test_id: Optional[int] = None
     version: int = 1
@@ -251,6 +260,8 @@ class TestsStateOut(BaseModel):
     validation_change: int
     statuses: list[TestStatusSchema]
     flags: list[EvidenceFlagSchema]
+    bayesian_proof: Optional[BayesianProofOut] = None
+    text_clusters: list["ThemeSummaryOut"] = Field(default_factory=list)
 
 
 class PublicTestOut(BaseModel):
@@ -324,6 +335,7 @@ class AiRegenerateQuestionOut(BaseModel):
 class ThemeSummaryOut(BaseModel):
     theme: str
     count: int
+    sentiment: str = "Neutral"
     example_quote: str = ""
 
 

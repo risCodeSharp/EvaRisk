@@ -451,3 +451,28 @@ def test_five_states_screening_filters_csv_and_skip(client):
 
     skipped = client.post(f"/api/ideas/{i}/tests/skip", headers=h).json()
     assert skipped["skipped"] is True
+
+
+def test_bayesian_proof_and_open_text_clustering():
+    from app.services.evidence import cluster_open_text_responses, compute_bayesian_proof
+
+    # 2/2 all friends should be heavily shrunk toward cautious prior vs raw 100%
+    small_friends = compute_bayesian_proof(2, 2, friend_positive=2, friend_total=2)
+    assert small_friends["raw_rate_pct"] == 100.0
+    assert small_friends["posterior_mean_pct"] < 65.0
+    assert small_friends["certainty_label"] == "Low sample — noisy"
+
+    solid = compute_bayesian_proof(24, 30, friend_positive=0, friend_total=0)
+    assert solid["certainty_label"] == "Statistically solid"
+    assert solid["ci_low_pct"] < solid["posterior_mean_pct"] < solid["ci_high_pct"]
+
+    clusters = cluster_open_text_responses([
+        "The ₹180 price feels too expensive for daily lunch",
+        "Make the price more affordable per week",
+        "Delivery speed in morning traffic must be fast",
+        "Love the fresh hygienic millet menu!",
+    ])
+    names = {c["theme"] for c in clusters}
+    assert "Price & Value" in names
+    assert "Delivery & Speed" in names
+    assert "Trust & Quality" in names

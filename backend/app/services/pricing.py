@@ -1,6 +1,7 @@
 """Step 4 break-even and profit timeline. Pure functions, no database access (sections 5.6, 6.6, 20.1, 20.6)."""
 from dataclasses import dataclass, field
 from math import ceil
+import random
 from typing import Optional
 
 QUALITY_DEFAULTS = {
@@ -145,3 +146,127 @@ def calculate_sensitivity(
             "cash_needed": res.cash_needed,
         })
     return out
+
+
+def _percentile(sorted_vals: list[float], pct: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    pos = (len(sorted_vals) - 1) * (pct / 100.0)
+    lo = int(pos)
+    hi = min(len(sorted_vals) - 1, lo + 1)
+    frac = pos - lo
+    return round(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac, 2)
+
+
+def run_monte_carlo_simulation(
+    final_price: float,
+    cost_per_unit: float,
+    fixed_monthly_cost: float,
+    monthly_growth: float,
+    startup_total: float,
+    trials: int = 1000,
+    seed: int = 42,
+) -> dict:
+    """Simulate stochastic 36-month cash flows across demand, cost, and overhead uncertainty."""
+    margin = final_price - cost_per_unit
+    if final_price <= 0 or margin <= 0:
+        return {
+            "trials": trials,
+            "impossible": True,
+            "break_even_prob_12m": 0.0,
+            "payback_prob_24m": 0.0,
+            "payback_prob_36m": 0.0,
+            "runway_risk_pct": 100.0,
+            "p10_cash_24m": round(-startup_total, 2),
+            "p50_cash_24m": round(-startup_total, 2),
+            "p90_cash_24m": round(-startup_total, 2),
+            "recommended_cash_buffer": round(max(0.0, startup_total), 2),
+            "risk_label": "Unit economics negative",
+        }
+
+    det = calculate_pricing(
+        final_price=final_price,
+        cost_per_unit=cost_per_unit,
+        fixed_monthly_cost=fixed_monthly_cost,
+        monthly_growth=monthly_growth,
+        startup_total=startup_total,
+    )
+    planned_cash = det.cash_needed if (not det.impossible and det.cash_needed) else startup_total
+
+    rng = random.Random(seed)
+    be_12m = 0
+    pb_24m = 0
+    pb_36m = 0
+    overrun_count = 0
+    cash_24m: list[float] = []
+    peak_drawdowns: list[float] = []
+    safe_cap = max(1.0, planned_cash * 1.25)
+
+    for _ in range(trials):
+        # Trial-level regime drift + month-to-month execution noise
+        demand_mult = max(0.35, min(1.85, rng.gauss(1.0, 0.25)))
+        cost_mult = max(0.75, min(1.35, rng.gauss(1.0, 0.08)))
+        fixed_mult = max(0.80, min(1.35, rng.gauss(1.0, 0.08)))
+
+        cum_cash = -startup_total
+        min_cash = cum_cash
+        hit_be_12 = False
+        hit_pb_24 = False
+        hit_pb_36 = False
+        m24_val = cum_cash
+
+        for month in range(1, MAX_MONTHS + 1):
+            noise = max(0.55, min(1.55, rng.gauss(1.0, 0.14)))
+            units = max(0.0, monthly_growth * month * demand_mult * noise)
+            unit_margin = final_price - (cost_per_unit * cost_mult)
+            monthly_profit = units * unit_margin - (fixed_monthly_cost * fixed_mult)
+            cum_cash += monthly_profit
+            if cum_cash < min_cash:
+                min_cash = cum_cash
+            if month <= 12 and monthly_profit > 0:
+                hit_be_12 = True
+            if month <= 24 and cum_cash >= 0:
+                hit_pb_24 = True
+            if cum_cash >= 0:
+                hit_pb_36 = True
+            if month == 24:
+                m24_val = cum_cash
+
+        if hit_be_12:
+            be_12m += 1
+        if hit_pb_24:
+            pb_24m += 1
+        if hit_pb_36:
+            pb_36m += 1
+        drawdown = max(0.0, -min_cash)
+        if startup_total > 0 and drawdown > safe_cap:
+            overrun_count += 1
+        cash_24m.append(m24_val)
+        peak_drawdowns.append(drawdown)
+
+    cash_24m.sort()
+    peak_drawdowns.sort()
+    pb24_pct = round(pb_24m * 100.0 / trials, 1)
+    be12_pct = round(be_12m * 100.0 / trials, 1)
+    runway_pct = round(overrun_count * 100.0 / trials, 1)
+
+    if pb24_pct >= 70.0 and runway_pct <= 25.0:
+        risk_label = "Low financial risk"
+    elif pb24_pct >= 40.0:
+        risk_label = "Moderate execution risk"
+    else:
+        risk_label = "High runway risk"
+
+    return {
+        "trials": trials,
+        "impossible": False,
+        "break_even_prob_12m": be12_pct,
+        "payback_prob_24m": pb24_pct,
+        "payback_prob_36m": round(pb_36m * 100.0 / trials, 1),
+        "runway_risk_pct": runway_pct,
+        "p10_cash_24m": _percentile(cash_24m, 10),
+        "p50_cash_24m": _percentile(cash_24m, 50),
+        "p90_cash_24m": _percentile(cash_24m, 90),
+        "recommended_cash_buffer": _percentile(peak_drawdowns, 90),
+        "risk_label": risk_label,
+    }

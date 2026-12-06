@@ -1,7 +1,8 @@
 """Step 5 evidence score and reality checks. Pure functions, no database access (sections 6.3, 6.4, 6.7, 20.5)."""
 from dataclasses import dataclass, field
-from math import floor
-from typing import Optional
+from math import floor, sqrt
+import re
+from typing import Any, Optional
 
 EVIDENCE_RULES = {
     "weights": {"interviews": 0.20, "survey": 0.30, "waitlist": 0.30, "price_test": 0.20},
@@ -202,3 +203,98 @@ def evaluate_evidence(
         statuses=statuses,
         flags=flags,
     )
+
+
+def compute_bayesian_proof(
+    positive_count: int = 0,
+    total_count: int = 0,
+    *,
+    friend_positive: int = 0,
+    friend_total: int = 0,
+    prior_alpha: float = 2.0,
+    prior_beta: float = 3.0,
+) -> dict[str, Any]:
+    """Beta-Binomial posterior estimate discounting friend bias and showing 95% credible bounds."""
+    tot = max(0, int(total_count or 0))
+    pos = max(0, min(tot, int(positive_count or 0)))
+    f_tot = max(0, min(tot, int(friend_total or 0)))
+    f_pos = max(0, min(f_tot, int(friend_positive or 0)))
+
+    unbiased_tot = max(0, tot - f_tot)
+    unbiased_pos = max(0, min(unbiased_tot, pos - f_pos))
+
+    eff_pos = unbiased_pos + 0.35 * f_pos
+    eff_tot = unbiased_tot + 0.35 * f_tot
+
+    alpha = prior_alpha + eff_pos
+    beta = prior_beta + max(0.0, eff_tot - eff_pos)
+    denom = alpha + beta
+    mean = alpha / denom
+    var = (alpha * beta) / ((denom * denom) * (denom + 1.0))
+    std = sqrt(max(0.0, var))
+
+    ci_low = max(0.0, (mean - 1.96 * std) * 100.0)
+    ci_high = min(100.0, (mean + 1.96 * std) * 100.0)
+    raw_pct = round((pos * 100.0) / tot, 1) if tot > 0 else 0.0
+
+    if eff_tot < 5:
+        certainty = "Low sample — noisy"
+    elif eff_tot < 20:
+        certainty = "Directional signal"
+    else:
+        certainty = "Statistically solid"
+
+    return {
+        "effective_sample": round(eff_tot, 1),
+        "raw_rate_pct": raw_pct,
+        "posterior_mean_pct": round(mean * 100.0, 1),
+        "ci_low_pct": round(ci_low, 1),
+        "ci_high_pct": round(ci_high, 1),
+        "certainty_label": certainty,
+    }
+
+
+_TEXT_THEME_AXES: list[tuple[str, tuple[str, ...]]] = [
+    ("Price & Value", ("price", "cost", "expensive", "cheap", "budget", "worth", "afford", "fee", "discount", "rate", "rupee", "rs")),
+    ("Delivery & Speed", ("fast", "slow", "delay", "late", "time", "delivery", "morning", "evening", "slot", "minutes", "quick")),
+    ("Trust & Quality", ("quality", "fresh", "clean", "hygiene", "trust", "fake", "safe", "taste", "tasty", "good", "bad", "stale")),
+    ("Features & Workflow", ("feature", "app", "whatsapp", "option", "menu", "custom", "report", "booking", "track", "notification", "reminder")),
+    ("Switching & Current Habit", ("already", "current", "competitor", "switch", "local", "stall", "habit", "need", "problem", "hard")),
+]
+
+_POS_WORDS = frozenset({"love", "great", "good", "helpful", "need", "interested", "yes", "awesome", "clean", "fresh", "easy", "worth"})
+_NEG_WORDS = frozenset({"expensive", "high", "slow", "delay", "problem", "issue", "hard", "no", "hate", "bad", "confusing", "worry"})
+
+
+def cluster_open_text_responses(answers: list[str], max_clusters: int = 5) -> list[dict[str, Any]]:
+    """Cluster open-ended test answers into recurring customer themes with polarity and representative quotes."""
+    cleaned = [" ".join(str(a or "").split()).strip() for a in answers if str(a or "").strip()]
+    if not cleaned:
+        return []
+
+    buckets: dict[str, list[str]] = {}
+    for ans in cleaned:
+        tokens = set(re.findall(r"[a-z0-9]+", ans.lower()))
+        best_theme = "General Feedback"
+        best_hits = 0
+        for theme_name, cues in _TEXT_THEME_AXES:
+            hits = sum(1 for c in cues if c in tokens or (len(c) >= 4 and c in ans.lower()))
+            if hits > best_hits:
+                best_hits = hits
+                best_theme = theme_name
+        buckets.setdefault(best_theme, []).append(ans)
+
+    ordered = sorted(buckets.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:max_clusters]
+    out: list[dict[str, Any]] = []
+    for theme_name, quotes in ordered:
+        pos_hits = sum(len(set(re.findall(r"[a-z]+", q.lower())) & _POS_WORDS) for q in quotes)
+        neg_hits = sum(len(set(re.findall(r"[a-z]+", q.lower())) & _NEG_WORDS) for q in quotes)
+        sentiment = "Positive" if pos_hits > neg_hits else ("Concern" if neg_hits > pos_hits else "Neutral")
+        best_quote = max(quotes, key=lambda q: min(len(q), 140))[:180]
+        out.append({
+            "theme": theme_name,
+            "count": len(quotes),
+            "sentiment": sentiment,
+            "example_quote": best_quote,
+        })
+    return out

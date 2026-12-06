@@ -16,7 +16,12 @@ from app.schemas.pricing import (
     StartupCostItemIn,
 )
 from app.services.gemini_ranges import suggest_pricing_setup
-from app.services.pricing import DEFAULT_STARTUP_ITEMS, calculate_pricing, calculate_sensitivity
+from app.services.pricing import (
+    DEFAULT_STARTUP_ITEMS,
+    calculate_pricing,
+    calculate_sensitivity,
+    run_monte_carlo_simulation,
+)
 
 router = APIRouter(prefix="/api/ideas", tags=["pricing"])
 
@@ -108,6 +113,13 @@ def _to_out(
             monthly_growth=monthly_growth,
             startup_total=startup_total,
         ),
+        monte_carlo=run_monte_carlo_simulation(
+            final_price=final_price,
+            cost_per_unit=cost_per_unit,
+            fixed_monthly_cost=fixed_monthly_cost,
+            monthly_growth=monthly_growth,
+            startup_total=startup_total,
+        ),
         step3b_startup_items=step3b_items,
         step3b_monthly_cost=step3b_monthly,
         step2_price=step2.price if step2 else None,
@@ -126,7 +138,7 @@ def get_pricing(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    own_idea(idea_id, user, db)
+    idea = own_idea(idea_id, user, db)
     step3b_items, step3b_monthly = _step3b_handoff(idea_id, db)
     step2 = db.scalars(
         select(Assessment).where(Assessment.idea_id == idea_id).order_by(Assessment.id.desc())
@@ -158,11 +170,15 @@ def get_pricing(
             created_at=latest.created_at,
         )
 
-    seed_price = float(step2.price) if step2 and step2.price and step2.price > 0 else 250.0
+    seed_price = (
+        float(step2.price)
+        if step2 and step2.price and step2.price > 0
+        else (float(idea.rough_price) if idea.rough_price and idea.rough_price > 0 else 250.0)
+    )
     seed_cost = (
         float(step2.cost_per_unit)
         if step2 and step2.cost_per_unit is not None and step2.cost_per_unit >= 0
-        else (round(seed_price * 0.4, 2) if step2 and step2.price else 150.0)
+        else (round(seed_price * 0.4, 2) if seed_price != 250.0 or (step2 and step2.price) else 150.0)
     )
     seed_growth = (
         float(max(1, round(step2.customers_per_month * step2.buy_share / 100.0)))

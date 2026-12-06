@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PriceThreadBanner from "../components/PriceThreadBanner";
 import { api } from "../lib/api";
 import {
   DELIVERY_OPTIONS,
@@ -424,6 +425,12 @@ export default function Competitors() {
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={3} />
+      <PriceThreadBanner
+        ideaId={id}
+        currentStep={3}
+        activePrice={offer.price}
+        onSyncPrice={(p) => setOffer((o) => ({ ...o, price: String(p) }))}
+      />
       <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title}</p>
       <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">{t("competitors.heading")}</h1>
 

@@ -374,6 +374,7 @@ def ai_judge_estimates(
     return AiStandoutJudgeOut(
         ml_novelty_score=ml["ml_novelty_score"],
         competitor_features_analyzed=ml["competitor_features_analyzed"],
+        embedding_mode=ml.get("embedding_mode", "Hybrid Semantic Concept + TF-IDF"),
         ml_items=ml["per_item"],
         ml_checks=ml["estimate_checks"],
         **ai,

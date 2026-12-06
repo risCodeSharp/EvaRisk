@@ -848,7 +848,7 @@ export default function Standout() {
                   <span>ML &amp; AI judge on your estimates</span>
                 </h2>
                 <p className="text-[11px] text-[#737373]">
-                  Uses TF-IDF feature similarity + AI review to judge overlap, uniqueness, and costs.
+                  Uses dense semantic concept embeddings + subword TF-IDF cosine similarity + AI review to catch synonym overlaps.
                 </p>
               </div>
               <button
@@ -868,6 +868,11 @@ export default function Standout() {
                   <span className="rounded-full bg-[#FEE2E2] px-2.5 py-1 font-semibold text-[#991B1B]">
                     ML distinctness: {judgeResult.ml_novelty_score}%
                   </span>
+                  {judgeResult.embedding_mode && (
+                    <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1 text-[10px] font-medium text-[#525252]">
+                      {judgeResult.embedding_mode}
+                    </span>
+                  )}
                   {judgeResult.ai_available && judgeResult.ai_verdict && (
                     <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 font-semibold text-[#15803D]">
                       {judgeResult.ai_verdict} ({judgeResult.realism_score}/100)
@@ -916,6 +921,7 @@ export default function Standout() {
                           <p className="mt-0.5 text-[11px] text-[#737373]">
                             Copy risk: <b className="text-[#171717]">{mi.copy_risk}</b>
                             {mi.matched_competitor && ` · Closest to ${mi.matched_competitor}`}
+                            {mi.matched_concepts?.length > 0 && ` · Shared themes: ${mi.matched_concepts.join(", ")}`}
                           </p>
                           {aiItem && (
                             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F5F5F5] pt-1.5">

@@ -44,6 +44,20 @@ class SensitivityCaseOut(BaseModel):
     cash_needed: Optional[float] = None
 
 
+class MonteCarloRiskOut(BaseModel):
+    trials: int = 1000
+    impossible: bool = False
+    break_even_prob_12m: float = 0.0
+    payback_prob_24m: float = 0.0
+    payback_prob_36m: float = 0.0
+    runway_risk_pct: float = 0.0
+    p10_cash_24m: float = 0.0
+    p50_cash_24m: float = 0.0
+    p90_cash_24m: float = 0.0
+    recommended_cash_buffer: float = 0.0
+    risk_label: str = "Moderate execution risk"
+
+
 class PricingOut(BaseModel):
     has_saved_plan: bool
     id: Optional[int] = None
@@ -65,6 +79,7 @@ class PricingOut(BaseModel):
     cash_needed: Optional[float] = None
     timeline: list[MonthPointOut] = []
     sensitivity: list[SensitivityCaseOut] = []
+    monte_carlo: Optional[MonteCarloRiskOut] = None
     step3b_startup_items: list[StartupCostItemIn] = []
     step3b_monthly_cost: float = 0
     step2_price: Optional[float] = None

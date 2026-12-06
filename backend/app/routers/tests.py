@@ -46,7 +46,12 @@ from app.schemas.test import (
     TestSaveIn,
     TestsStateOut,
 )
-from app.services.evidence import EvidenceInput, evaluate_evidence
+from app.services.evidence import (
+    EvidenceInput,
+    cluster_open_text_responses,
+    compute_bayesian_proof,
+    evaluate_evidence,
+)
 from app.services.gemini_ranges import (
     build_starter_questions_for_idea,
     regenerate_single_question,
@@ -128,8 +133,14 @@ def _idea_offer_context(idea: Idea, db: Session) -> dict:
             billing = first_paid.get("billing")
             if first_paid.get("price"):
                 price = first_paid.get("price")
-    elif idea.rough_price and idea.rough_price > 0:
-        price = idea.rough_price
+    else:
+        latest_a = db.scalars(
+            select(Assessment).where(Assessment.idea_id == idea.id).order_by(Assessment.id.desc())
+        ).first()
+        if latest_a and latest_a.price and latest_a.price > 0:
+            price = latest_a.price
+        elif idea.rough_price and idea.rough_price > 0:
+            price = idea.rough_price
 
     return {
         "price": price,
@@ -646,6 +657,24 @@ def _build_state(
             )
         )
 
+    # Compute Bayesian posterior conversion signal & open-text theme clusters
+    bayes_tot = survey_answers if (survey_answers and survey_answers > 0) else (interviews_people or 0)
+    bayes_pos = survey_would_pay if (survey_answers and survey_answers > 0) else (interviews_yes or 0)
+    if bayes_tot == 0 and a["valid_count"] > 0:
+        bayes_tot = a["valid_count"]
+        bayes_pos = a["would_pay"]
+    bayes_out = compute_bayesian_proof(
+        bayes_pos,
+        bayes_tot,
+        friend_positive=min(a.get("friends_count", 0), bayes_pos),
+        friend_total=min(a.get("friends_count", 0), bayes_tot),
+    )
+    open_answers_pool: list[str] = []
+    for qs_item in a["question_stats"]:
+        if getattr(qs_item, "question_type", "") == "short_text":
+            open_answers_pool.extend(getattr(qs_item, "text_answers", []) or [])
+    text_clusters = cluster_open_text_responses(open_answers_pool)
+
     return TestsStateOut(
         test_id=test.id if test else None,
         version=(getattr(test, "version", 1) or 1) if test else 1,
@@ -721,6 +750,8 @@ def _build_state(
             for s in ev.statuses
         ],
         flags=[{"code": f.code, "message": f.message} for f in ev.flags],
+        bayesian_proof=bayes_out,
+        text_clusters=text_clusters,
     )
 
 
@@ -834,7 +865,17 @@ def ai_summarize_responses(
             TestAnswer.response_id.in_(valid_rids),
         )
     ).all()
-    res = summarize_open_answers(idea, [r.answer_text for r in rows])
+    texts = [r.answer_text for r in rows if (r.answer_text or "").strip()]
+    res = summarize_open_answers(idea, texts)
+    if not res.get("available") or not res.get("themes"):
+        clusters = cluster_open_text_responses(texts)
+        if clusters:
+            return AiSummarizeOut(
+                available=True,
+                message=f"Clustered {len(texts)} open answers into {len(clusters)} customer themes.",
+                total_answers=len(texts),
+                themes=clusters,
+            )
     return AiSummarizeOut(**res)
 
 

@@ -417,3 +417,30 @@ def test_operating_expenses_crud_sync_and_ai(client, monkeypatch):
     assert r_ai.status_code == 200
     assert r_ai.json()["available"] is True
     assert r_ai.json()["items"][1]["requirement"] == "Laptop + IDE"
+
+
+def test_monte_carlo_simulation_and_price_seed(client):
+    from app.services.pricing import run_monte_carlo_simulation
+
+    mc_ok = run_monte_carlo_simulation(500, 150, 20000, 40, 100000, trials=500)
+    assert mc_ok["impossible"] is False
+    assert 0.0 <= mc_ok["break_even_prob_12m"] <= 100.0
+    assert 0.0 <= mc_ok["payback_prob_24m"] <= 100.0
+    assert mc_ok["p10_cash_24m"] <= mc_ok["p50_cash_24m"] <= mc_ok["p90_cash_24m"]
+    assert mc_ok["recommended_cash_buffer"] >= 100000
+
+    mc_bad = run_monte_carlo_simulation(100, 120, 10000, 20, 50000, trials=200)
+    assert mc_bad["impossible"] is True
+    assert mc_bad["runway_risk_pct"] == 100.0
+
+    # Verify Step 1 rough_price seeds Step 5 when Step 2 isn't saved, and Monte Carlo attaches to /pricing
+    h = signup(client, "mc_seed@example.com")
+    idea_id = client.post(
+        "/api/ideas",
+        headers=h,
+        json={"title": "SalonCRM", "business_type": "App or software", "rough_price": 799},
+    ).json()["id"]
+    p_res = client.get(f"/api/ideas/{idea_id}/pricing", headers=h).json()
+    assert p_res["final_price"] == 799
+    assert p_res["monte_carlo"] is not None
+    assert p_res["monte_carlo"]["trials"] == 1000

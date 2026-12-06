@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import PriceThreadBanner from "../components/PriceThreadBanner";
 import { api, getToken } from "../lib/api";
 import { evaluateEvidence } from "../lib/evidence";
 
@@ -925,6 +926,7 @@ export default function Tests() {
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={7} />
+      <PriceThreadBanner ideaId={id} currentStep={7} activePrice={stateData?.offer_price} />
 
       {/* Compact Top Bar: Lifecycle & Global Controls */}
       <div className="mb-6 rounded-xl border border-[#E5E5E5] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -1942,12 +1944,23 @@ export default function Tests() {
                         {summaryBusy ? "Summarising..." : "Summarise open answers with AI"}
                       </button>
                     </div>
-                    {openSummary && (
+                    {(openSummary?.themes?.length > 0 || stateData?.text_clusters?.length > 0) && (
                       <div className="space-y-1.5 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/40 p-3.5 text-xs">
-                        <strong className="text-[#991B1B]">Top themes across {openSummary.total_answers} answers</strong>
-                        {(openSummary.themes || []).map((th, i) => (
-                          <div key={i} className="rounded-md bg-white px-2.5 py-1.5">
-                            <strong>{th.theme}</strong> ({th.count}) — <span className="italic text-[#525252]">&ldquo;{th.example_quote}&rdquo;</span>
+                        <strong className="text-[#991B1B]">
+                          {openSummary?.themes?.length > 0
+                            ? `Top themes across ${openSummary.total_answers} answers`
+                            : "Auto-clustered feedback themes"}
+                        </strong>
+                        {(openSummary?.themes?.length > 0 ? openSummary.themes : stateData.text_clusters).map((th, i) => (
+                          <div key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white px-2.5 py-1.5">
+                            <div>
+                              <strong>{th.theme}</strong> ({th.count}) — <span className="italic text-[#525252]">&ldquo;{th.example_quote}&rdquo;</span>
+                            </div>
+                            {th.sentiment && th.sentiment !== "Neutral" && (
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${th.sentiment === "Positive" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEE2E2] text-[#991B1B]"}`}>
+                                {th.sentiment}
+                              </span>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -2215,6 +2228,25 @@ export default function Tests() {
                 </span>
               </div>
             </div>
+
+            {stateData?.bayesian_proof && stateData.bayesian_proof.effective_sample > 0 && (
+              <div className="mt-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#171717]">Bayesian Proof Estimate</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#525252] border border-[#E5E5E5]">
+                    {stateData.bayesian_proof.certainty_label}
+                  </span>
+                </div>
+                <p className="mt-1 text-[#525252]">
+                  Posterior willingness:{" "}
+                  <strong className="text-[#171717]">{stateData.bayesian_proof.posterior_mean_pct}%</strong>{" "}
+                  (95% CI: {stateData.bayesian_proof.ci_low_pct}%–{stateData.bayesian_proof.ci_high_pct}%)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#737373]">
+                  Effective unbiased n={stateData.bayesian_proof.effective_sample} (discounts friend bias)
+                </p>
+              </div>
+            )}
 
             <div className="mt-4">
               <p className="text-xs font-semibold text-[#171717]">Reality checks</p>

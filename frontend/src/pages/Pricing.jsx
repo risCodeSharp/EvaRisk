@@ -3,11 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, HelpCircle, Plus, Save, ShieldAlert, Sparkles, Target, Trash2 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PriceThreadBanner from "../components/PriceThreadBanner";
 import { api } from "../lib/api";
+import { unitLabelForModel } from "../lib/priceThread";
 import {
   DEMO_STARTUP_ITEMS,
   calculatePricing,
   calculateSensitivity,
+  runMonteCarloSimulation,
   formatInr,
 } from "../lib/pricing";
 import { MODEL_FAMILIES, PRICING_MODELS, getModelConfig } from "../data/pricingModels";
@@ -189,6 +192,7 @@ export default function Pricing() {
   const nav = useNavigate();
 
   const [title, setTitle] = useState("");
+  const [revenueModel, setRevenueModel] = useState("");
   const [qualityOption, setQualityOption] = useState("standard");
   const [finalPrice, setFinalPrice] = useState("");
   const [costPerUnit, setCostPerUnit] = useState("");
@@ -244,6 +248,7 @@ export default function Pricing() {
           api(`/api/ideas/${id}/pricing`),
         ]);
         setTitle(idea.title);
+        setRevenueModel(idea.revenue_model || "");
         setQualityOption(data.quality_option || "standard");
         setFinalPrice(String(data.final_price));
         setCostPerUnit(String(data.cost_per_unit));
@@ -335,6 +340,14 @@ export default function Pricing() {
       startupItems
         ? calculateSensitivity(finalPrice, costPerUnit, fixedMonthlyCost, monthlyGrowth, startupTotal)
         : [],
+    [startupItems, finalPrice, costPerUnit, fixedMonthlyCost, monthlyGrowth, startupTotal],
+  );
+
+  const monteCarlo = useMemo(
+    () =>
+      startupItems
+        ? runMonteCarloSimulation(finalPrice, costPerUnit, fixedMonthlyCost, monthlyGrowth, startupTotal)
+        : null,
     [startupItems, finalPrice, costPerUnit, fixedMonthlyCost, monthlyGrowth, startupTotal],
   );
 
@@ -761,6 +774,16 @@ export default function Pricing() {
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={5} />
+      <PriceThreadBanner
+        ideaId={id}
+        currentStep={5}
+        activePrice={finalPrice}
+        pricingModel={modelKind}
+        onSyncPrice={(p, c) => {
+          setFinalPrice(String(p));
+          if (c != null && Number(c) >= 0) setCostPerUnit(String(c));
+        }}
+      />
       <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title}</p>
       <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">Improve the offer and set your price</h1>
 
@@ -1016,9 +1039,15 @@ export default function Pricing() {
           </div>
 
           <div className={`${card} space-y-3`}>
-            <h2 className="text-base font-semibold text-[#171717]">Price and monthly numbers</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-[#171717]">Price and monthly numbers</h2>
+              <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-[11px] font-medium text-[#525252]">
+                Rate basis: {unitLabelForModel(revenueModel, modelKind)}
+              </span>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium text-[#171717]">Final price per unit (₹)
+              <label className="text-sm font-medium text-[#171717]">
+                Final selling price ({unitLabelForModel(revenueModel, modelKind)}, ₹)
                 <input
                   type="number"
                   min="1"
@@ -1027,7 +1056,8 @@ export default function Pricing() {
                   onChange={(e) => setFinalPrice(e.target.value)}
                 />
               </label>
-              <label className="text-sm font-medium text-[#171717]">Cost per unit (₹)
+              <label className="text-sm font-medium text-[#171717]">
+                Direct cost ({unitLabelForModel(revenueModel, modelKind)}, ₹)
                 <input
                   type="number"
                   min="0"
@@ -1355,6 +1385,63 @@ export default function Pricing() {
                   </table>
                 </div>
               </div>
+
+              {monteCarlo && (
+                <div className={card}>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
+                        <Target className="h-4 w-4 text-[#DC2626]" />
+                        <span>Monte Carlo cash-flow risk ({monteCarlo.trials.toLocaleString()} runs)</span>
+                      </h2>
+                      <p className="text-xs text-[#737373]">
+                        Simulates ±25% demand &amp; ±8% cost variance across 36 months to quantify runway risk.
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        monteCarlo.riskLabel === "Low financial risk"
+                          ? "bg-[#DCFCE7] text-[#15803D]"
+                          : monteCarlo.riskLabel === "Moderate execution risk"
+                            ? "bg-[#FEF3C7] text-[#B45309]"
+                            : "bg-[#FEE2E2] text-[#991B1B]"
+                      }`}
+                    >
+                      {monteCarlo.riskLabel}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+                    <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
+                      <p className="text-[#737373]">12m profit prob.</p>
+                      <p className="mt-0.5 text-base font-bold text-[#171717]">{monteCarlo.breakEvenProb12m}%</p>
+                    </div>
+                    <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
+                      <p className="text-[#737373]">24m payback prob.</p>
+                      <p className={`mt-0.5 text-base font-bold ${monteCarlo.paybackProb24m >= 60 ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                        {monteCarlo.paybackProb24m}%
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
+                      <p className="text-[#737373]">Budget overrun risk</p>
+                      <p className={`mt-0.5 text-base font-bold ${monteCarlo.runwayRiskPct <= 25 ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                        {monteCarlo.runwayRiskPct}%
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
+                      <p className="text-[#737373]">Safe cash buffer (P90)</p>
+                      <p className="mt-0.5 text-base font-bold text-[#171717]">₹{formatInr(monteCarlo.recommendedCashBuffer)}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2 text-[11px] text-[#525252]">
+                    <span className="font-semibold text-[#171717]">Month-24 Net Cash Range:</span>{" "}
+                    Downside (P10): <strong className={monteCarlo.p10Cash24m >= 0 ? "text-[#16A34A]" : "text-[#DC2626]"}>₹{formatInr(monteCarlo.p10Cash24m)}</strong> ·{" "}
+                    Median (P50): <strong className="text-[#171717]">₹{formatInr(monteCarlo.p50Cash24m)}</strong> ·{" "}
+                    Upside (P90): <strong className="text-[#16A34A]">₹{formatInr(monteCarlo.p90Cash24m)}</strong>
+                  </div>
+                </div>
+              )}
 
               <div className={card}>
                 <h2 className="mb-2 text-base font-semibold text-[#171717]">Month-by-month timeline</h2>
