@@ -685,7 +685,7 @@ export default function Potential() {
             {reads.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={applyChosen} disabled={typical === null}
-                  className="h-8 rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white hover:bg-[var(--brand-hover)] disabled:bg-[var(--border-subtle)] disabled:text-[var(--muted)]">
+                  className={BTN_PRIMARY_SM}>
                   {typical === null ? "Tick at least one price" : `Use ₹${typical} as the market price`}
                 </button>
                 <button type="button" disabled={typical === null}

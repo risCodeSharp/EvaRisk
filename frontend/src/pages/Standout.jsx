@@ -38,6 +38,7 @@ import {
   CARD_UNSELECTED,
   CHIP_SELECTED,
   CHIP_UNSELECTED,
+  SCENARIO_BTN_SELECTED,
 } from "../lib/semanticTokens";
 
 const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
@@ -51,24 +52,34 @@ const STAND_STYLE = {
 };
 
 function defaultItemsFromLibrary(library, provenHarvest = false) {
+  const list = Array.isArray(library) ? library : [];
   const wanted = ["Harvest-to-door promise", "Apartment society partnerships"];
-  return wanted
-    .map((t) => library.find((item) => item.title === t))
-    .filter(Boolean)
-    .map((lib) => ({
-      key: `lib-${lib.id}`,
-      library_idea_id: lib.id,
-      title: lib.title,
-      goal: lib.goal,
-      what_to_do: lib.what_to_do,
-      one_time_cost: lib.one_time_cost,
-      monthly_cost: lib.monthly_cost,
-      points: lib.points,
-      needs_proof: lib.needs_proof,
-      hard_to_copy: lib.hard_to_copy,
-      proven: lib.needs_proof ? provenHarvest : false,
-      is_custom: false,
-    }));
+  let picked = wanted
+    .map((t) => list.find((item) => item.title === t))
+    .filter(Boolean);
+  if (picked.length === 0 && list.length > 0) {
+    picked = [...list]
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.matches_weak_point)) - Number(Boolean(a.matches_weak_point)) ||
+          (provenHarvest ? Number(Boolean(b.needs_proof)) - Number(Boolean(a.needs_proof)) : 0),
+      )
+      .slice(0, 2);
+  }
+  return picked.map((lib) => ({
+    key: `lib-${lib.id}`,
+    library_idea_id: lib.id,
+    title: lib.title,
+    goal: lib.goal,
+    what_to_do: lib.what_to_do,
+    one_time_cost: lib.one_time_cost,
+    monthly_cost: lib.monthly_cost,
+    points: lib.points,
+    needs_proof: lib.needs_proof,
+    hard_to_copy: lib.hard_to_copy,
+    proven: lib.needs_proof ? provenHarvest : false,
+    is_custom: false,
+  }));
 }
 
 export default function Standout() {
@@ -86,6 +97,7 @@ export default function Standout() {
   const [currentScore, setCurrentScore] = useState(76);
   const [stand, setStand] = useState({});
   const [planItems, setPlanItems] = useState([]);
+  const [selectedScenario, setSelectedScenario] = useState("");
   const [oneTimeBudget, setOneTimeBudget] = useState(String(STANDOUT_RULES.defaultOneTimeBudget));
   const [monthlyBudget, setMonthlyBudget] = useState(String(STANDOUT_RULES.defaultMonthlyBudget));
 
@@ -424,6 +436,7 @@ export default function Standout() {
   const applyScenario = (name) => {
     setMsg("");
     setError("");
+    setSelectedScenario(name);
     if (name === "Default plan") {
       setPlanItems(defaultItemsFromLibrary(library || [], false));
       setOneTimeBudget(String(STANDOUT_RULES.defaultOneTimeBudget));
@@ -817,16 +830,21 @@ export default function Standout() {
           <div className={card}>
             <p className="mb-2.5 text-sm font-semibold text-[var(--text)]">Try a scenario</p>
             <div className="flex flex-wrap gap-2">
-              {["Default plan", "Promise proven", "Clear all"].map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => applyScenario(name)}
-                  className={BTN_SECONDARY_SM}
-                >
-                  {name}
-                </button>
-              ))}
+              {["Default plan", "Promise proven", "Clear all"].map((name) => {
+                const isSelected = selectedScenario === name;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => applyScenario(name)}
+                    className={isSelected ? SCENARIO_BTN_SELECTED : BTN_SECONDARY_SM}
+                  >
+                    {isSelected && <span aria-hidden="true">✓</span>}
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

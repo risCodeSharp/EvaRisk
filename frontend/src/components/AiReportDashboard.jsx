@@ -749,10 +749,10 @@ export default function AiReportDashboard({
 
           {/* Live Polling Progress */}
           {generating && jobStatus && (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
+            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2]/40 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#EF4444]" aria-hidden="true" />
                   <span>
                     Running AI synthesis ({jobStatus.completed_calls}/{jobStatus.total_calls || 5} calls ·{" "}
                     {jobStatus.completed_sections}/{jobStatus.total_sections} chapters)
@@ -763,7 +763,7 @@ export default function AiReportDashboard({
                 </span>
               </div>
               <div
-                className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--track)]"
+                className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#FEE2E2]/80"
                 role="progressbar"
                 aria-label="AI synthesis progress"
                 aria-valuemin={0}
@@ -778,7 +778,7 @@ export default function AiReportDashboard({
                 )}
               >
                 <div
-                  className="h-full bg-[var(--brand)] transition-all duration-300"
+                  className="synthesis-progress-bar h-full rounded-full transition-all duration-500 ease-out"
                   style={{
                     width: `${Math.max(
                       8,
@@ -819,11 +819,11 @@ export default function AiReportDashboard({
                     <span
                       key={s.section_id}
                       aria-current={isProcessing ? "step" : undefined}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-all duration-300 ${
                         isCompleted
                           ? "border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)]"
                           : isProcessing
-                          ? "animate-pulse border-[var(--brand)] bg-[var(--brand)] font-semibold text-white"
+                          ? "synthesis-chip-active border-[#FCA5A5] bg-[#FEE2E2] font-semibold text-[#B91C1C]"
                           : "border-[var(--border-subtle)] bg-[var(--track)] text-[var(--muted-chip)]"
                       }`}
                     >
@@ -864,7 +864,7 @@ export default function AiReportDashboard({
                 <button
                   type="button"
                   onClick={() => handleRegenerate("full")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white hover:bg-[var(--brand-hover)]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DC2626]/65 bg-[#FEE2E2] px-3 text-xs font-semibold text-[#991B1B] hover:border-[#B91C1C] hover:bg-[#FECACA]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Rebuild Full Report</span>

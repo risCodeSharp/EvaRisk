@@ -42,6 +42,7 @@ import PriceThreadBanner from "../components/PriceThreadBanner";
 import { api, getToken } from "../lib/api";
 import { evaluateEvidence } from "../lib/evidence";
 import {
+  BTN_PRIMARY,
   BTN_PRIMARY_SM,
   BTN_SECONDARY_SM,
   CARD_SELECTED,
@@ -1440,7 +1441,7 @@ export default function Tests() {
                                   onClick={() => setEditingQId(isEditing ? null : q.localId)}
                                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                                     isEditing
-                                      ? "border-[#DC2626] bg-[#DC2626] text-white"
+                                      ? "border-[#DC2626]/65 bg-[#FEE2E2] text-[#991B1B]"
                                       : "border-[#E5E5E5] bg-[#FAFAFA] text-[#171717] hover:border-[#DC2626]"
                                   }`}
                                 >
@@ -1843,7 +1844,7 @@ export default function Tests() {
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <input readOnly value={buyerShareUrl} className="h-9 min-w-[200px] flex-1 rounded-lg border border-[#D4D4D4] bg-[#FAFAFA] px-3 text-xs text-[#171717]" />
-                          <button type="button" onClick={() => copyText(buyerShareUrl, "buyer")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 text-xs font-semibold text-white hover:bg-[#991B1B]">
+                          <button type="button" onClick={() => copyText(buyerShareUrl, "buyer")} className={BTN_PRIMARY_SM}>
                             <Copy className="h-3.5 w-3.5" /> {copiedKey === "buyer" ? "Copied!" : "Copy link"}
                           </button>
                           <a href={buyerShareUrl} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-semibold text-[#171717] hover:bg-[#FAFAFA]">
@@ -2284,14 +2285,14 @@ export default function Tests() {
                 type="button"
                 disabled={busy}
                 onClick={() => saveWithAction("save_proof", "Saved proof score to your startup!")}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B]"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DC2626]/65 bg-[#FEE2E2] px-4 text-sm font-semibold text-[#991B1B] transition-colors hover:border-[#B91C1C] hover:bg-[#FECACA] disabled:opacity-50"
               >
                 <Save className="h-4 w-4" /> {busy ? "Saving..." : "Save proof score"}
               </button>
               <button
                 type="button"
                 onClick={() => navigate(`/ideas/${id}/summary`)}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#16A34A] bg-[#DCFCE7]/60 px-4 text-sm font-semibold text-[#15803D] transition-colors hover:bg-[#DCFCE7]"
+                className={`${BTN_PRIMARY} w-full`}
               >
                 <span>Next: Final summary</span> <ArrowRight className="h-4 w-4" />
               </button>

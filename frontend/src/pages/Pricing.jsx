@@ -28,6 +28,8 @@ import {
   CARD_UNSELECTED,
   CHIP_SELECTED,
   CHIP_UNSELECTED,
+  SCENARIO_BTN_SELECTED,
+  SCENARIO_BTN_XS_SELECTED,
   getRiskBadgeMeta,
   getRiskMetricMeta,
   getSignedAmountMeta,
@@ -95,7 +97,7 @@ function OfferCard({
               onClick={() => onUseForecast(mapped.price, mapped.cost)}
               className={
                 active
-                  ? "inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white"
+                  ? "inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#DC2626]/70 bg-[#FEE2E2] px-3 text-xs font-semibold text-[#991B1B]"
                   : BTN_SECONDARY_SM
               }
             >
@@ -235,6 +237,8 @@ export default function Pricing() {
   const [extrasByKind, setExtrasByKind] = useState({});
   const [recommendedModels, setRecommendedModels] = useState([]);
   const [aiCapacity, setAiCapacity] = useState(null);
+  const [selectedScenario, setSelectedScenario] = useState("");
+  const [selectedPreset, setSelectedPreset] = useState("");
   const modelCfg = useMemo(() => getModelConfig(modelKind), [modelKind]);
   const offers = useMemo(() => offersByKind[modelKind] || [], [offersByKind, modelKind]);
   const modelExtras = useMemo(
@@ -495,6 +499,8 @@ export default function Pricing() {
   const applyPreset = (preset) => {
     setMsg("");
     setError("");
+    setSelectedPreset(preset.label);
+    setSelectedScenario("");
     const step4Kept = (startupItems || []).filter((it) => it.source === "Stand out");
     const clonedOffers = preset.offers.map((o) => ({ ...o }));
     const nextKindExtras = { ...(preset.extras || {}) };
@@ -637,6 +643,8 @@ export default function Pricing() {
   const applyScenario = (name) => {
     setMsg("");
     setError("");
+    setSelectedScenario(name);
+    setSelectedPreset("");
     const primaryPaid = paidOffers[0]?.mapped;
     const highestPaid = paidOffers.reduce(
       (best, cur) => (cur.mapped.price > (best?.price || 0) ? cur.mapped : best),
@@ -825,16 +833,21 @@ export default function Pricing() {
                 "Slow start",
                 "With Stand out costs",
                 "Break-even impossible",
-              ].map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => applyScenario(name)}
-                  className={BTN_SECONDARY_SM}
-                >
-                  {name}
-                </button>
-              ))}
+              ].map((name) => {
+                const isSelected = selectedScenario === name;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => applyScenario(name)}
+                    className={isSelected ? SCENARIO_BTN_SELECTED : BTN_SECONDARY_SM}
+                  >
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -943,16 +956,21 @@ export default function Pricing() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-[var(--muted)]">Try preset:</span>
-                  {modelCfg.presets.map((pr) => (
-                    <button
-                      key={pr.label}
-                      type="button"
-                      onClick={() => applyPreset(pr)}
-                      className={BTN_SECONDARY_XS}
-                    >
-                      {pr.label}
-                    </button>
-                  ))}
+                  {modelCfg.presets.map((pr) => {
+                    const isSelected = selectedPreset === pr.label;
+                    return (
+                      <button
+                        key={pr.label}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => applyPreset(pr)}
+                        className={isSelected ? SCENARIO_BTN_XS_SELECTED : BTN_SECONDARY_XS}
+                      >
+                        {isSelected && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                        <span>{pr.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
