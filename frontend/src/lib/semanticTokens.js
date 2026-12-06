@@ -15,13 +15,13 @@ export const BTN_PRIMARY_SM =
   "inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BTN_SECONDARY =
-  "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-tint)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BTN_SECONDARY_SM =
-  "inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-tint)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BTN_SECONDARY_XS =
-  "inline-flex min-h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-tint)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const CHIP_SELECTED =
   "border-[var(--brand)] bg-[var(--brand)] font-semibold text-white";
