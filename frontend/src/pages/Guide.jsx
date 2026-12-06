@@ -400,7 +400,7 @@ export default function Guide() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-semibold text-[var(--text)]">{step.title}</h3>
                       <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                        {step.options.length} options explained
+                        {step.options.length} options
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-[var(--muted-chip)]">{step.summary}</p>
