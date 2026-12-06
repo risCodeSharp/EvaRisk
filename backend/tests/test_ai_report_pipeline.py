@@ -181,7 +181,12 @@ def test_five_call_pipeline_retry_fallback_cache_and_cost(client):
                             f"{verdict_prefix}Potential score stands at 76/100 and selling price is ₹250 with cash needed ₹2,10,000. "
                             f"{derived_txt}"
                             f"Founders in chapter {ch} should validate unit acquisition pace carefully before hiring or expanding inventory. "
-                            "Tracking weekly customer conversations and retention separates durable local brands from early cash burn."
+                            "Tracking weekly customer conversations and retention separates durable local brands from early cash burn. "
+                            "Before committing any long-term leases, payroll hires, or bulk packaging orders, collect paid pre-orders "
+                            "and verify repeat usage across independent neighborhood cohorts. Document exact fulfillment bottlenecks, "
+                            "delivery reliability, customer support load, and net contribution margin after every single pilot batch "
+                            "so operational decisions rest on observed cash collection rather than optimistic projections or vanity inquiries. "
+                            "Compare actual conversion speed against break-even volume weekly and adjust acquisition channels early when response rates soften."
                         ),
                         "fact_ids": ["F_VERDICT", "F_SUCCESS_RATE", "F_SCORE_POTENTIAL", "F_PRICE_FINAL", "F_CASH_NEEDED", "F_DERIVED_BUDGET_CAP", "F_DERIVED_FUNDING_GAP"],
                     }
@@ -200,7 +205,7 @@ def test_five_call_pipeline_retry_fallback_cache_and_cost(client):
 
         set_custom_gemini_caller(mock_gemini)
         rep1, reused1 = start_report_generation(
-            idea, user.id, db, depth="brief", language="English", model_tier="flash", sync=True
+            idea, user.id, db, depth="standard", language="English", model_tier="flash", sync=True
         )
         assert reused1 is False
         assert rep1.status == "completed"
@@ -222,7 +227,7 @@ def test_five_call_pipeline_retry_fallback_cache_and_cost(client):
         # Hash cache hit on repeat generate (zero new Gemini calls!)
         pre_calls = len(call_log)
         rep2, reused2 = start_report_generation(
-            idea, user.id, db, depth="brief", language="English", model_tier="flash", sync=True
+            idea, user.id, db, depth="standard", language="English", model_tier="flash", sync=True
         )
         assert reused2 is True
         assert rep2.id == rep1.id
@@ -242,6 +247,17 @@ def test_five_call_pipeline_retry_fallback_cache_and_cost(client):
         rep3_after = regenerate_single_chapter(idea, rep3, "ch2_business_founder_fit", user.id, db)
         assert len(call_log) == pre_single + 1
         assert rep3_after.id == rep3.id
+
+        # Brief depth limits report to 5 high-signal chapters across 3 calls (no shrinking)
+        pre_brief_calls = len(call_log)
+        rep_brief, reused_b = start_report_generation(
+            idea, user.id, db, depth="brief", language="English", model_tier="flash", sync=True
+        )
+        assert not reused_b
+        brief_secs = db.query(AiReportSection).filter(AiReportSection.ai_report_id == rep_brief.id).order_by(AiReportSection.chapter_number).all()
+        assert len(brief_secs) == 5
+        assert [s.chapter_number for s in brief_secs] == [1, 3, 6, 8, 10]
+        assert len(call_log) > pre_brief_calls
 
         # Cost helper sanity check (Gemini 2.5 Flash: $0.30/1M in, $2.50/1M out+think)
         usd, inr = estimate_cost_usd_inr("gemini-2.5-flash", 1_000_000, 100_000, 100_000)
@@ -549,7 +565,7 @@ def test_detailed_option_a_tables_takeaways_and_cash_curve(client):
         assert "Takeaway:" in html_out
         assert "demand may change" in html_out
 
-        # 4. End-to-end start_report_generation(..., depth="detailed") produces 12 completed chapters
+        # 4. End-to-end start_report_generation(..., depth="detailed") produces 14 completed chapters
         from app.models import Idea as IdeaModel, User
         idea_obj = db.get(IdeaModel, idea_id)
         user_obj = db.query(User).filter(User.email == "opt_a_detailed@example.com").one()
@@ -559,8 +575,10 @@ def test_detailed_option_a_tables_takeaways_and_cash_curve(client):
         assert not reused_det
         assert rep_det.status == "completed"
         rep_json = json.loads(rep_det.report_json)
-        assert len(rep_json["sections"]) == 12
+        assert len(rep_json["sections"]) == 14
         assert rep_json["sections"][10]["chapter_number"] == 11
         assert rep_json["sections"][11]["chapter_number"] == 12
+        assert rep_json["sections"][12]["chapter_number"] == 13
+        assert rep_json["sections"][13]["chapter_number"] == 14
     finally:
         db.close()

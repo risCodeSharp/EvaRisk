@@ -24,7 +24,11 @@ def _make_grounded_mock(counter: dict | None = None):
             body = (
                 f"{v_txt}{title} aligns with Step 2 score 76/100, ₹250 offer price, ₹2,10,000 cash needed vs ₹1,30,000 budget cap, "
                 f"and Month 12 payback timeline. Prioritize field conversion and strict working capital control in chapter {ch}. "
-                "Monitor customer payback milestones weekly before expanding delivery commitments or paid acquisition campaigns across target buyers."
+                "Monitor customer payback milestones weekly before expanding delivery commitments or paid acquisition campaigns across target buyers. "
+                "Require tangible buyer commitment through paid pilots, refundable reservations, or signed letters of intent before signing leases "
+                "or hiring full-time delivery staff. Track fulfillment turn-around time, refund frequency, support burden, and repeat purchase cadence "
+                "after each customer batch so your operating cadence remains grounded in realized contribution margin and observed runway reserves "
+                "rather than untested optimistic volume assumptions across overlapping neighborhood channels."
             )
             secs.append({
                 "section_id": sec_id,
@@ -64,11 +68,11 @@ def test_full_api_lifecycle_pdf_share_security_and_admin_telemetry(client):
     call_stats = {"calls": 0}
     set_custom_gemini_caller(_make_grounded_mock(call_stats))
     try:
-        # 1. Generate Brief report synchronously
+        # 1. Generate Standard report synchronously (10 chapters, 5 calls)
         gen_res = client.post(
             f"/api/ideas/{idea_id}/reports/generate",
             headers=h_owner,
-            json={"depth": "brief", "language": "English", "model_tier": "flash", "sync": True},
+            json={"depth": "standard", "language": "English", "model_tier": "flash", "sync": True},
         )
         assert gen_res.status_code == 200
         d1 = gen_res.json()
@@ -118,6 +122,38 @@ def test_full_api_lifecycle_pdf_share_security_and_admin_telemetry(client):
         assert pub_res.status_code == 200
         pub_body = pub_res.json()
         assert pub_body["idea_title"] == "Kashi Millet Box"
+
+        # 6. Brief depth limits to 5 chapters cleanly across 3 calls
+        set_custom_gemini_caller(_make_grounded_mock({"calls": 0}))
+        brief_res = client.post(
+            f"/api/ideas/{idea_id}/reports/generate",
+            headers=h_owner,
+            json={"depth": "brief", "language": "English", "model_tier": "flash", "sync": True},
+        )
+        assert brief_res.status_code == 200
+        brief_body = brief_res.json()
+        assert len(brief_body["report"]["sections"]) == 5
+        st_brief = client.get(f"/api/ideas/{idea_id}/reports/{brief_body['id']}/status", headers=h_owner).json()
+        assert st_brief["total_chapters" if "total_chapters" in st_brief else "total_sections"] == 5
+        assert st_brief["total_calls"] == 3
+
+        # 6b. Detailed depth delivers 14 chapters (including Ch 13 Monte Carlo/Semantic ML & Ch 14 Plain-English Guide) + PDF
+        detailed_res = client.post(
+            f"/api/ideas/{idea_id}/reports/generate",
+            headers=h_owner,
+            json={"depth": "detailed", "language": "English", "model_tier": "flash", "sync": True},
+        )
+        assert detailed_res.status_code == 200
+        detailed_body = detailed_res.json()
+        det_secs = detailed_body["report"]["sections"]
+        assert len(det_secs) == 14
+        assert [s["chapter_number"] for s in det_secs] == list(range(1, 15))
+        assert det_secs[12]["section_id"] == "ch13_monte_carlo_ml"
+        assert det_secs[13]["section_id"] == "ch14_ai_ml_guide"
+        det_pdf = client.get(f"/api/ideas/{idea_id}/reports/{detailed_body['id']}/pdf", headers=h_owner)
+        assert det_pdf.status_code == 200
+        assert det_pdf.content.startswith(b"%PDF-")
+
         assert pub_body["verdict"]["label"] == "Go"
         assert "owner_rep@example.com" not in pub_res.text
         assert "estimated_cost_inr" not in pub_body

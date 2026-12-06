@@ -27,9 +27,9 @@ const card =
   "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 const DEPTH_CHOICES = [
-  { key: "brief", label: "Brief", desc: "~5 body pages (+ cover & appendix) · ~1,800 words" },
-  { key: "standard", label: "Standard", desc: "8–10 body pages (+ cover & appendix) · ~3,600 words" },
-  { key: "detailed", label: "Detailed", desc: "12 chapters · 12–16+ pages · cash curve & gates" },
+  { key: "brief", label: "Brief", desc: "5 chapters · ~5 body pages (+ cover & appendix)" },
+  { key: "standard", label: "Standard", desc: "10 chapters · 8–10 body pages (+ cover & appendix)" },
+  { key: "detailed", label: "Detailed", desc: "14 chapters · 12–16 body pages (Monte Carlo, gates & ML guide)" },
 ];
 
 const MODEL_CHOICES = [
@@ -722,7 +722,7 @@ export default function AiReportDashboard({
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {(jobStatus.sections || []).map((s) => (
+                {(jobStatus.sections || []).map((s, idx) => (
                   <span
                     key={s.section_id}
                     className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
@@ -733,7 +733,7 @@ export default function AiReportDashboard({
                         : "border-[#E5E5E5] bg-white text-[#737373]"
                     }`}
                   >
-                    Ch {s.chapter_number}
+                    Ch {idx + 1}
                   </span>
                 ))}
               </div>
@@ -787,8 +787,8 @@ export default function AiReportDashboard({
             No AI Validation Dossier Generated Yet
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-[#737373]">
-            Choose Brief, Standard, or Detailed depth above and click{" "}
-            <strong className="text-[#171717]">Generate AI Report</strong> to produce your verified 10-chapter report, PDF, and investor share link.
+            Choose Brief (5 chapters), Standard (10 chapters), or Detailed (14 chapters) above and click{" "}
+            <strong className="text-[#171717]">Generate AI Report</strong> to produce your verified report, PDF, and investor share link.
           </p>
         </div>
       ) : (
@@ -1082,13 +1082,13 @@ export default function AiReportDashboard({
               className="flex w-full items-center justify-between rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm font-semibold text-[#171717]"
             >
               <span>
-                Jump to Chapter ({activeChapter}/10)
+                Jump to Chapter ({Math.max(1, sections.findIndex((s) => s.chapter_number === activeChapter) + 1)}/{sections.length})
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform ${mobileNavOpen ? "rotate-180" : ""}`} />
             </button>
             {mobileNavOpen && (
               <div className="mt-2 rounded-xl border border-[#E5E5E5] bg-white p-2 shadow-sm">
-                {sections.map((s) => (
+                {sections.map((s, idx) => (
                   <button
                     key={s.section_id}
                     type="button"
@@ -1100,7 +1100,7 @@ export default function AiReportDashboard({
                     }`}
                   >
                     <span className="w-6 shrink-0 font-bold text-[#DC2626]">
-                      {s.chapter_number}.
+                      {idx + 1}.
                     </span>
                     <span className="truncate">{s.title}</span>
                   </button>
@@ -1119,7 +1119,7 @@ export default function AiReportDashboard({
                     Report Chapters
                   </p>
                   <nav className="space-y-1">
-                    {sections.map((s) => {
+                    {sections.map((s, idx) => {
                       const active = activeChapter === s.chapter_number;
                       return (
                         <button
@@ -1133,7 +1133,7 @@ export default function AiReportDashboard({
                           }`}
                         >
                           <span className="mt-0.5 w-5 shrink-0 font-bold text-[#DC2626]">
-                            {s.chapter_number}.
+                            {idx + 1}.
                           </span>
                           <span className="leading-snug">{s.title}</span>
                         </button>
@@ -1159,9 +1159,9 @@ export default function AiReportDashboard({
               </div>
             </aside>
 
-            {/* Right Reading Column: Chapters 1–10 + Sensitivity + Risks + Sources */}
+            {/* Right Reading Column */}
             <div className="space-y-5">
-              {sections.map((sec) => {
+              {sections.map((sec, idx) => {
                 const isBusy = regenBusyId === sec.section_id;
                 return (
                   <article
@@ -1173,7 +1173,7 @@ export default function AiReportDashboard({
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
-                            Chapter {sec.chapter_number}
+                            Chapter {idx + 1}
                           </span>
                         </div>
                         <h3 className="mt-0.5 text-xl font-bold text-[#171717]">
@@ -1371,6 +1371,15 @@ export default function AiReportDashboard({
                     </table>
                   </div>
                 )}
+                <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4 text-xs space-y-2">
+                  <p className="font-bold text-[#171717]">How AI &amp; ML Techniques Work (Plain-English Guide)</p>
+                  <ul className="space-y-1.5 text-[#525252]">
+                    <li><strong className="text-[#171717]">Monte Carlo Risk Simulation:</strong> Runs 1,000 random &ldquo;what-if&rdquo; scenarios where sales and costs vary up/down so you know your real break-even odds and safe cash reserve.</li>
+                    <li><strong className="text-[#171717]">Semantic Feature Embeddings:</strong> Compares the actual meaning of your features against competitors (even with different wording) to check whether you truly stand out.</li>
+                    <li><strong className="text-[#171717]">Bayesian Proof &amp; Clustering:</strong> Adjusts small or friend-biased survey samples toward a realistic baseline (with a 95% confidence range) and groups customer comments into themes.</li>
+                    <li><strong className="text-[#171717]">Grounded AI + Validator:</strong> Gemini writes this dossier strictly from your verified Fact Pack, and deterministic rules block unsupported numbers.</li>
+                  </ul>
+                </div>
                 <p className="border-t border-[#E5E5E5] pt-3 text-xs leading-relaxed text-[#737373]">
                   {repPayload.methodology_disclaimer}
                 </p>

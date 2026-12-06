@@ -234,7 +234,7 @@ export default function Summary() {
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 text-xs font-semibold text-white hover:bg-[#991B1B]"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Open 10-Chapter AI Dossier</span>
+            <span>Open AI Validation Dossier</span>
           </button>
         )}
       </div>
@@ -402,6 +402,9 @@ export default function Summary() {
                     {data.ml_insights.monte_carlo.risk_label}
                   </span>
                 </div>
+                <p className="text-[11px] leading-snug text-[#737373]">
+                  Tests 1,000 &ldquo;what-if&rdquo; futures where customer demand and costs rise or dip so you don&apos;t rely on one optimistic guess.
+                </p>
                 <p className="text-[#525252]">12m profit prob.: <strong className="text-[#171717]">{data.ml_insights.monte_carlo.break_even_prob_12m}%</strong></p>
                 <p className="text-[#525252]">24m payback prob.: <strong className="text-[#171717]">{data.ml_insights.monte_carlo.payback_prob_24m}%</strong></p>
                 <p className="text-[#525252]">Overrun risk (&gt;25%): <strong className="text-[#171717]">{data.ml_insights.monte_carlo.runway_risk_pct}%</strong></p>
@@ -418,7 +421,9 @@ export default function Summary() {
                     {data.ml_insights.standout_ml.ml_novelty_score}% distinct
                   </span>
                 </div>
-                <p className="text-[11px] text-[#737373]">{data.ml_insights.standout_ml.embedding_mode}</p>
+                <p className="text-[11px] leading-snug text-[#737373]">
+                  Matches the meaning of your features (not just exact words) against rivals to spot hidden copy-cat risk. ({data.ml_insights.standout_ml.embedding_mode})
+                </p>
                 {data.ml_insights.standout_ml.per_item?.length > 0 ? (
                   <ul className="space-y-1 pt-1">
                     {data.ml_insights.standout_ml.per_item.slice(0, 3).map((it, idx) => (
@@ -443,6 +448,9 @@ export default function Summary() {
                   </span>
                 )}
               </div>
+              <p className="text-[11px] leading-snug text-[#737373]">
+                Balances small or friend-skewed samples against a cautious baseline to show an honest willingness-to-pay range, and groups written comments into themes.
+              </p>
               {data.ml_insights.bayesian_proof && data.ml_insights.bayesian_proof.effective_sample > 0 ? (
                 <>
                   <p className="text-[#525252]">
@@ -466,6 +474,16 @@ export default function Summary() {
                   ))}
                 </ul>
               )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs">
+            <p className="font-bold text-[#171717]">What these AI &amp; ML techniques mean (in plain English)</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-[11px] text-[#525252]">
+              <p><strong className="text-[#171717]">Monte Carlo Risk:</strong> Simulates 1,000 fluctuating demand/cost paths so you know your real break-even probability and emergency cash reserve.</p>
+              <p><strong className="text-[#171717]">Semantic Embeddings:</strong> Understands meaning similarity (not just exact keywords) between your features and competitors.</p>
+              <p><strong className="text-[#171717]">Bayesian Confidence:</strong> Shrinks small/friend samples toward reality and shows the 95% likely buyer conversion band.</p>
+              <p><strong className="text-[#171717]">Theme Clustering &amp; AI Dossier:</strong> Groups written survey replies into topics and pairs Gemini synthesis with strict number validation.</p>
             </div>
           </div>
         </div>

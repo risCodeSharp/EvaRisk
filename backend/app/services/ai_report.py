@@ -26,6 +26,8 @@ from app.config import (
 from app.database import SessionLocal
 from app.models import AiReport, AiReportSection, Idea, User
 from app.services.fact_pack import compact_fact_pack_for_prompt, prepare_report_fact_pack
+from app.services.ml_standout import analyze_feature_portfolio
+from app.services.pricing import run_monte_carlo_simulation
 from app.services.standout import format_inr
 from app.services.report_validator import (
     CHAPTER_META,
@@ -37,36 +39,36 @@ from app.services.report_validator import (
     validate_table_takeaway,
 )
 
-PROMPT_VERSION = "v2.4"
+PROMPT_VERSION = "v2.5"
 STALE_JOB_SECONDS = 300
 
 DEPTH_SPECS: dict[str, dict[str, Any]] = {
     "brief": {
-        "pages": "~5 body pages (+ cover & appendix)",
-        "target_total_words": 1800,
-        "min_section_words": 60,
-        "target_section_words": 180,
-        "max_section_words": 380,
-        "max_output_tokens": 2200,
-        "style_note": "Keep prose tight, decision-focused, ~180 words per chapter (~1,800 words total). Prefer scannable bullets and compact tables.",
+        "pages": "5 chapters · ~5 body pages (+ cover & appendix)",
+        "target_total_words": 1700,
+        "min_section_words": 110,
+        "target_section_words": 330,
+        "max_section_words": 680,
+        "max_output_tokens": 3600,
+        "style_note": "Produce 5 full, high-signal chapters (~330 words per chapter; do NOT shrink chapters to bare bullet stubs). Keep each included chapter thorough with clear tables and grounded numbers.",
     },
     "standard": {
-        "pages": "8–10 body pages (+ cover & appendix)",
-        "target_total_words": 3600,
+        "pages": "10 chapters · 8–10 body pages (+ cover & appendix)",
+        "target_total_words": 3500,
         "min_section_words": 110,
-        "target_section_words": 360,
+        "target_section_words": 350,
         "max_section_words": 680,
         "max_output_tokens": 4096,
-        "style_note": "Write a comprehensive ~3,200–4,000 word advisor dossier (~360 words per chapter) balancing executive clarity, data tables, and tactical guidance.",
+        "style_note": "Write a comprehensive 10-chapter advisor dossier (~350 words per chapter) balancing executive clarity, data tables, and tactical guidance.",
     },
     "detailed": {
-        "pages": "12–15 body pages (+ cover & appendix)",
-        "target_total_words": 5500,
-        "min_section_words": 200,
-        "target_section_words": 580,
-        "max_section_words": 1150,
-        "max_output_tokens": 8192,
-        "style_note": "DETAILED DEPTH REQUIRED: Write 4–6 rich blocks per chapter (~550–650 words per chapter; ~5,500 words total). Include at least two analytical paragraphs (90–140 words each), a structured comparison/data table, and tactical bullet points — NEVER short 100-word summaries.",
+        "pages": "14 chapters · 12–16 body pages (+ cover & appendix)",
+        "target_total_words": 5400,
+        "min_section_words": 130,
+        "target_section_words": 380,
+        "max_section_words": 780,
+        "max_output_tokens": 6144,
+        "style_note": "DETAILED 14-CHAPTER REPORT: Write rich chapters (~380 words per chapter across all core chapters, keeping structured comparison tables, tactical bullets, and clean prose without padding or repetition).",
     },
 }
 
@@ -150,6 +152,35 @@ CALL_SPECS: list[dict[str, Any]] = [
         },
     },
 ]
+
+_MUST_BY_CH: dict[int, list[str]] = {
+    ch: pts
+    for spec in CALL_SPECS
+    for ch, pts in spec["must_answer"].items()
+}
+
+
+def _call_specs_for_depth(depth: str) -> list[dict[str, Any]]:
+    """Scale chapter count by body pages (Brief=5 chapters, Standard=10, Detailed=14) without shrinking chapters."""
+    if depth == "brief":
+        return [
+            {
+                "call_index": 1,
+                "chapters": [1, 3],
+                "must_answer": {1: _MUST_BY_CH[1], 3: _MUST_BY_CH[3]},
+            },
+            {
+                "call_index": 2,
+                "chapters": [6, 8],
+                "must_answer": {6: _MUST_BY_CH[6], 8: _MUST_BY_CH[8]},
+            },
+            {
+                "call_index": 3,
+                "chapters": [10],
+                "must_answer": {10: _MUST_BY_CH[10]},
+            },
+        ]
+    return CALL_SPECS
 
 SYSTEM_PROMPT = (
     "You are EvaRisk's candid senior advisor for first-time Indian founders. "
@@ -640,6 +671,189 @@ def _attach_detailed_addendums_and_takeaways(
         sec_dict["word_count"] = int(sec_dict.get("word_count") or 0) + added_words
         row.section_json = json.dumps(sec_dict, ensure_ascii=False)
 
+    # Build Chapters 13 (Monte Carlo + Semantic ML) and 14 (Plain-English AI & ML Guide) for Detailed reports
+    mc = run_monte_carlo_simulation(
+        final_price=float(pr.get("final_price") or 0),
+        cost_per_unit=float(pr.get("cost_per_unit") or 0),
+        fixed_monthly_cost=float(pr.get("fixed_monthly_cost") or 0),
+        monthly_growth=float(pr.get("monthly_growth") or 1),
+        startup_total=float(pr.get("startup_total") or 0),
+    )
+    comp_items_ml = [
+        {
+            "name": c.get("name") or "Competitor",
+            "features": c.get("features") or [],
+            "notes": c.get("notes") or "",
+        }
+        for c in ((fact_pack.get("competitors") or {}).get("items") or [])
+    ]
+    stand_pack = fact_pack.get("standout") or {}
+    stand_items_ml = [
+        {
+            "title": it.get("title") or "Feature",
+            "what_to_do": it.get("what_to_do") or "",
+            "one_time_cost": it.get("one_time_cost") or 0,
+            "monthly_cost": it.get("monthly_cost") or 0,
+            "hard_to_copy": bool(it.get("hard_to_copy")),
+            "is_custom": bool(it.get("is_custom")),
+        }
+        for it in (stand_pack.get("chosen_items") or [])
+    ]
+    sml = analyze_feature_portfolio(
+        comp_items_ml,
+        stand_items_ml,
+        current_score=int((fact_pack.get("assessment") or {}).get("total_score") or 50),
+        new_score=int(stand_pack.get("projected_potential_score") or 50),
+        uniqueness=int(stand_pack.get("uniqueness_score") or 35),
+        one_time_cost=float(stand_pack.get("one_time_cost") or 0),
+        monthly_cost=float(stand_pack.get("monthly_cost") or 0),
+        one_time_budget=stand_pack.get("one_time_budget"),
+        monthly_budget=stand_pack.get("monthly_budget"),
+    )
+
+    if 13 in sec_by_ch:
+        ch13_id, ch13_title = CHAPTER_META[13]
+        ch13_blocks: list[dict[str, Any]] = [
+            {
+                "type": "paragraph",
+                "text": (
+                    f"To stress-test your launch beyond static projections, EvaRisk simulated {mc['trials']:,} random 36-month futures "
+                    f"varying monthly sales demand (±25%) and unit/overhead costs (±8%). Under these real-world fluctuations, "
+                    f"the venture shows {mc['break_even_prob_12m']}% odds of reaching monthly profit within 12 months and {mc['payback_prob_24m']}% "
+                    f"odds of paying back start-up capital within 24 months ({mc['risk_label']}). "
+                    f"Protecting against 9 out of 10 downside paths requires a P90 cash buffer of ₹{format_inr(mc['recommended_cash_buffer'])}."
+                ),
+                "fact_ids": [],
+            },
+            {
+                "type": "table",
+                "title": "Monte Carlo Cash-Flow Risk Simulation (1,000 Runs)",
+                "headers": ["Risk Metric", "Simulated Output", "Plain-English Meaning"],
+                "rows": [
+                    ["12-Month Profit Probability", f"{mc['break_even_prob_12m']}%", "Share of simulated futures turning monthly profitable in Year 1"],
+                    ["24-Month Payback Probability", f"{mc['payback_prob_24m']}%", "Share of futures recovering full start-up capital by Month 24"],
+                    ["Capital Overrun Risk (>25%)", f"{mc['runway_risk_pct']}%", "Chance of needing over 25% more cash than your Step 5 plan"],
+                    ["Month-24 Net Cash (P10 / P50 / P90)", f"₹{format_inr(mc['p10_cash_24m'])} / ₹{format_inr(mc['p50_cash_24m'])} / ₹{format_inr(mc['p90_cash_24m'])}", "Bad-luck (10th), median (50th), and strong (90th) 2-year outcomes"],
+                    ["Safe Cash Buffer (P90)", f"₹{format_inr(mc['recommended_cash_buffer'])}", "Cash reserve covering 90% of simulated dip scenarios"],
+                ],
+                "fact_ids": [],
+                "takeaway": f"24-month payback odds sit at {mc['payback_prob_24m']}% ({mc['risk_label']}); keep a ₹{format_inr(mc['recommended_cash_buffer'])} buffer.",
+            },
+            {
+                "type": "paragraph",
+                "text": (
+                    f"On product differentiation ({sml['embedding_mode']}), your Step 4 plan achieves {sml['ml_novelty_score']}% "
+                    f"ML distinctness against {sml['competitor_features_analyzed']} recorded competitor feature(s)."
+                ),
+                "fact_ids": [],
+            },
+        ]
+        if sml["per_item"]:
+            ch13_blocks.append({
+                "type": "table",
+                "title": "Semantic Feature Differentiation Matrix",
+                "headers": ["Feature", "Distinctness / Overlap", "Closest Competitor", "Shared Themes & Copy Risk"],
+                "rows": [
+                    [
+                        it["title"],
+                        f"{it['novelty_label']} ({it['max_overlap_pct']}% overlap)",
+                        it["matched_competitor"] or "None matched",
+                        f"{', '.join(it.get('matched_concepts') or ['Distinct'])}; {it['copy_risk']}",
+                    ]
+                    for it in sml["per_item"]
+                ],
+                "fact_ids": [],
+            })
+        sec13 = {
+            "section_id": ch13_id,
+            "chapter_number": 13,
+            "title": ch13_title,
+            "headline": f"{mc['payback_prob_24m']}% 24m payback odds (Monte Carlo) & {sml['ml_novelty_score']}% feature distinctness",
+            "blocks": ch13_blocks,
+            "data_gaps": [],
+            "next_action": None,
+            "is_fallback": False,
+            "validation_notes": [],
+            "word_count": sum(
+                len(str(cell).split())
+                for b in ch13_blocks
+                for rc in ([b.get("text") or "", b.get("title") or "", b.get("takeaway") or ""], b.get("headers") or [], *(b.get("rows") or []))
+                for cell in (rc if isinstance(rc, list) else [rc])
+                if cell
+            ),
+        }
+        sec_by_ch[13].status = "completed"
+        sec_by_ch[13].is_fallback = False
+        sec_by_ch[13].section_json = json.dumps(sec13, ensure_ascii=False)
+
+    if 14 in sec_by_ch:
+        ch14_id, ch14_title = CHAPTER_META[14]
+        ch14_blocks: list[dict[str, Any]] = [
+            {
+                "type": "paragraph",
+                "text": (
+                    "EvaRisk blends transparent math formulas, machine-learning similarity, probabilistic simulations, and verified AI narration "
+                    "so you get honest startup risk guidance rather than generic hype. Below is what each AI and ML technique means in plain everyday English."
+                ),
+                "fact_ids": [],
+            },
+            {
+                "type": "table",
+                "title": "AI & ML Methods Used in This Report — Plain-English Guide",
+                "headers": ["Technique", "Where Used", "What It Means in Plain English"],
+                "rows": [
+                    [
+                        "Monte Carlo Simulation (1,000 trials)",
+                        "Step 5 & Ch 13",
+                        "Runs 1,000 realistic 'what-if' futures where customer demand, prices, and costs wobble up and down instead of assuming one straight-line forecast.",
+                    ],
+                    [
+                        "Dense Semantic Concept Embeddings + Cosine Similarity",
+                        "Step 4 & Ch 13",
+                        "Understands the meaning behind feature words (e.g., matching '30-min dispatch' with 'same-day delivery') so you know if your idea truly stands out.",
+                    ],
+                    [
+                        "Bayesian Beta-Binomial Proof Scoring",
+                        "Step 7 & Ch 8",
+                        "Prevents small or friend-heavy surveys from misleading you (e.g., 2/2 friends saying 'yes' is shrunk toward a cautious baseline with an honest 95% range).",
+                    ],
+                    [
+                        "Open-Text Theme Clustering",
+                        "Step 7 Survey Results",
+                        "Automatically groups written customer replies into clear topics like Price, Delivery Speed, or Quality and flags whether replies are positive or concerns.",
+                    ],
+                    [
+                        "Fact-Pack Grounded LLM + Validator",
+                        "All AI Report Chapters",
+                        "Gemini drafts the narrative strictly from your locked Fact Pack numbers, and a rule-based validator blocks invented statistics or unsupported claims.",
+                    ],
+                ],
+                "fact_ids": [],
+                "takeaway": "Every score comes from verifiable math or statistical models—AI only explains your verified numbers in plain words.",
+            },
+        ]
+        sec14 = {
+            "section_id": ch14_id,
+            "chapter_number": 14,
+            "title": ch14_title,
+            "headline": "Plain-English guide to Monte Carlo, Semantic Embeddings, Bayesian Proof & Fact-Pack AI",
+            "blocks": ch14_blocks,
+            "data_gaps": [],
+            "next_action": None,
+            "is_fallback": False,
+            "validation_notes": [],
+            "word_count": sum(
+                len(str(cell).split())
+                for b in ch14_blocks
+                for rc in ([b.get("text") or "", b.get("title") or "", b.get("takeaway") or ""], b.get("headers") or [], *(b.get("rows") or []))
+                for cell in (rc if isinstance(rc, list) else [rc])
+                if cell
+            ),
+        }
+        sec_by_ch[14].status = "completed"
+        sec_by_ch[14].is_fallback = False
+        sec_by_ch[14].section_json = json.dumps(sec14, ensure_ascii=False)
+
     if (extra_in or extra_out) and 1 in sec_by_ch:
         ch1 = sec_by_ch[1]
         ch1.input_tokens = int(ch1.input_tokens or 0) + extra_in
@@ -1016,7 +1230,7 @@ def _initialize_report_record(
     db.flush()
 
     facts_meta = fact_pack.get("facts") or {}
-    for spec in CALL_SPECS:
+    for spec in _call_specs_for_depth(depth):
         call_idx = spec["call_index"]
         for ch in spec["chapters"]:
             sec_id, _ = CHAPTER_META[ch]
@@ -1036,7 +1250,7 @@ def _initialize_report_record(
                 )
             )
     if depth == "detailed":
-        for ch in (11, 12):
+        for ch in (11, 12, 13, 14):
             sec_id, _ = CHAPTER_META[ch]
             db.add(
                 AiReportSection(
@@ -1084,7 +1298,7 @@ def execute_report_generation(
             sec_by_ch = {r.chapter_number: r for r in sec_rows}
 
             prior_headlines: list[str] = []
-            for ch in range(1, 13):
+            for ch in range(1, 15):
                 existing = sec_by_ch.get(ch)
                 if existing and existing.status == "completed" and existing.section_json and (not only_calls or existing.call_index not in only_calls):
                     try:
@@ -1095,7 +1309,7 @@ def execute_report_generation(
                         pass
 
             try:
-                for call_spec in CALL_SPECS:
+                for call_spec in _call_specs_for_depth(report.depth):
                     c_idx = call_spec["call_index"]
                     if only_calls is not None and c_idx not in only_calls:
                         continue
@@ -1334,9 +1548,10 @@ def regenerate_report_selective(
         if not dirty_chapters:
             dirty_chapters = {1}
 
+    active_specs = _call_specs_for_depth(target_depth)
     dirty_calls = {
         spec["call_index"]
-        for spec in CALL_SPECS
+        for spec in active_specs
         if any(ch in dirty_chapters for ch in spec["chapters"])
     }
 
@@ -1357,7 +1572,7 @@ def regenerate_report_selective(
             select(AiReportSection).where(AiReportSection.ai_report_id == new_rep.id)
         ).all()
     }
-    for spec in CALL_SPECS:
+    for spec in active_specs:
         if spec["call_index"] in dirty_calls:
             continue
         for ch in spec["chapters"]:

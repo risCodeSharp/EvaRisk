@@ -318,7 +318,7 @@ def build_report_html(
     has_ch11 = any(int(s.get("chapter_number") or 0) == 11 for s in sections)
     cited_nums: set[int] = set()
     chapters_html: list[str] = []
-    for sec in sections:
+    for idx, sec in enumerate(sections, start=1):
         ch_num = int(sec.get("chapter_number") or 0)
         blocks_html = "".join(_render_block_html(b, ref_index_map, cited_nums) for b in (sec.get("blocks") or []))
         if cash_curve_svg and ((has_ch11 and ch_num == 11) or (not has_ch11 and ch_num == 6)):
@@ -346,7 +346,7 @@ def build_report_html(
             f"""
             <section class="chapter">
               <div class="chapter-top">
-                <div class="chapter-kicker">Chapter {ch_num}</div>
+                <div class="chapter-kicker">Chapter {idx}</div>
                 <h2>{_esc(sec.get("title") or "Analysis")}</h2>
                 <div class="chapter-headline">{_esc(sec.get("headline") or "")}</div>
               </div>
@@ -763,6 +763,17 @@ def build_report_html(
       <thead><tr><th>#</th><th>Fact ID</th><th>Metric</th><th>Verified Value</th><th>Step</th></tr></thead>
       <tbody>{fact_ref_rows_html}</tbody>
     </table>
+    <br/>
+    <table>
+      <thead><tr><th>AI / ML Technique</th><th>Plain-English Meaning (Easy to Understand)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Monte Carlo Risk Simulation</strong></td><td>Tests 1,000 random &ldquo;what-if&rdquo; futures where monthly demand and costs move up or down, showing your odds of turning profitable and the cash buffer needed.</td></tr>
+        <tr><td><strong>Semantic Concept Embeddings</strong></td><td>Compares the real meaning of your features against rivals (not just exact words) to score how unique your offer is.</td></tr>
+        <tr><td><strong>Bayesian Proof Scoring</strong></td><td>Prevents tiny or friend-biased surveys from skewing results by blending answers with a cautious baseline and giving a 95% confidence range.</td></tr>
+        <tr><td><strong>Feedback Theme Clustering</strong></td><td>Automatically groups written customer comments into clear topics (like Price, Delivery, or Quality) and detects positive vs concern signals.</td></tr>
+        <tr><td><strong>Grounded Gemini Synthesis + Validator</strong></td><td>Drafts narrative insights strictly from your verified Fact Pack and rejects any unverified numbers.</td></tr>
+      </tbody>
+    </table>
     <div class="disclaimer">
       {_esc(report_payload.get("methodology_disclaimer") or "")}
     </div>
@@ -790,9 +801,9 @@ def _fallback_multipage_pdf(report_payload: dict[str, Any], fact_pack: dict[str,
         f"Price: Rs. {format_inr(pr.get('final_price') or 0)} | Cash Needed: Rs. {format_inr(pr.get('cash_needed') or 0)} | Payback: Month {pr.get('payback_month') or '>36'}",
         "=" * 78,
     ]
-    for sec in report_payload.get("sections") or []:
+    for idx, sec in enumerate(report_payload.get("sections") or [], start=1):
         lines.append("")
-        lines.append(f"CHAPTER {sec.get('chapter_number')}: {sec.get('title')}")
+        lines.append(f"CHAPTER {idx}: {sec.get('title')}")
         lines.append(f"Headline: {sec.get('headline')}")
         for b in sec.get("blocks") or []:
             if b.get("type") == "paragraph":

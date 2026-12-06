@@ -20,6 +20,8 @@ CHAPTER_META: dict[int, tuple[str, str]] = {
     10: ("ch10_action_plan_sources", "30/60/90-Day Staged Execution Plan"),
     11: ("ch11_financial_scenarios_levers", "Financial Scenarios, Price Sensitivity & Funding Levers"),
     12: ("ch12_validation_gates_scorecard", "Validation Gate Matrix & Go/Pivot Decision Scorecard"),
+    13: ("ch13_monte_carlo_ml", "Probabilistic Risk (Monte Carlo) & Semantic Differentiation ML"),
+    14: ("ch14_ai_ml_guide", "Plain-English Guide: How AI & ML Analyzed Your Idea"),
 }
 
 _VERDICT_LABELS = ("Conditional Go", "Go", "Pivot")
