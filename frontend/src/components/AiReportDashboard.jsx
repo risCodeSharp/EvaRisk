@@ -674,7 +674,7 @@ export default function AiReportDashboard({
                       onClick={() => setDepth(d.key)}
                       className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
                         active
-                          ? "border-2 border-[var(--brand)] bg-[var(--surface)]"
+                          ? "border-2 border-[var(--brand)] bg-[var(--brand-tint)]"
                           : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
                       }`}
                     >
@@ -687,7 +687,7 @@ export default function AiReportDashboard({
                         </span>
                       )}
                       <div className="pr-5 text-xs font-bold text-[var(--text)]">{d.label}</div>
-                      <div className="text-[11px] text-[var(--muted)]">{d.desc}</div>
+                      <div className={`text-[11px] ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>{d.desc}</div>
                     </button>
                   );
                 })}
@@ -710,7 +710,7 @@ export default function AiReportDashboard({
                       onClick={() => setModelTier(m.key)}
                       className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
                         active
-                          ? "border-2 border-[var(--brand)] bg-[var(--surface)]"
+                          ? "border-2 border-[var(--brand)] bg-[var(--brand-tint)]"
                           : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
                       }`}
                     >
@@ -725,14 +725,20 @@ export default function AiReportDashboard({
                       <div className="flex flex-wrap items-center gap-1.5 pr-5">
                         <span className="text-xs font-bold text-[var(--text)]">{m.label}</span>
                         {m.badge && (
-                          <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                              active
+                                ? "border border-[#FECACA] bg-white text-[var(--muted-chip)]"
+                                : "bg-[#F3F4F6] text-[var(--muted)]"
+                            }`}
+                          >
                             {m.badge}
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-[var(--muted)]">
+                      <div className={`text-[11px] ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>
                         {m.desc}
-                        {m.note && <span className="ml-1 text-[var(--muted)]">{m.note}</span>}
+                        {m.note && <span className={`ml-1 ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>{m.note}</span>}
                       </div>
                     </button>
                   );
