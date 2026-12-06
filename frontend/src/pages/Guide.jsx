@@ -22,6 +22,7 @@ const STEPS = [
   {
     id: "step-1",
     title: "1. Your idea",
+    badge: "Required · 5 details",
     summary:
       "Describe your idea, who it helps, the problem it solves, and where you operate. Five required fields unlock Step 2.",
     Icon: Lightbulb,
@@ -63,6 +64,7 @@ const STEPS = [
   {
     id: "step-2",
     title: "2. Potential",
+    badge: "Score · 0–100",
     summary:
       "Enter price, cost, budget, expected customers, competition, and proof so far. Reality checks warn about unrealistic claims.",
     Icon: Gauge,
@@ -99,6 +101,7 @@ const STEPS = [
   {
     id: "step-3",
     title: "3. Competitors",
+    badge: "Up to 5 rivals",
     summary:
       "Compare price, quality/freshness, delivery, and local sourcing against real competitors (manual entry or public page reading).",
     Icon: Scale,
@@ -135,6 +138,7 @@ const STEPS = [
   {
     id: "step-4",
     title: "4. Stand out",
+    badge: "AI + TF-IDF ML",
     summary:
       "Collect competitor features from Step 3, propose your own features, and run AI + TF-IDF ML checks to judge your score and cost estimates.",
     Icon: Sparkles,
@@ -171,6 +175,7 @@ const STEPS = [
   {
     id: "step-5",
     title: "5. Improve and price",
+    badge: "8 models · Monte Carlo",
     summary:
       "Pick your pricing model, test presets, edit start-up costs, and calculate break-even, first profit month, and payback.",
     Icon: Tag,
@@ -212,6 +217,7 @@ const STEPS = [
   {
     id: "step-6",
     title: "6. Expenses & team",
+    badge: "Monthly burn",
     summary:
       "Itemize office rent, team roles, headcount, salaries, what each person requires, server costs, and other monthly bills before testing.",
     Icon: Building2,
@@ -248,6 +254,7 @@ const STEPS = [
   {
     id: "step-7",
     title: "7. Test with people",
+    badge: "Online poll & QR",
     summary:
       "Share a 1-minute mobile link or QR code with real people. Answers update your Evidence score automatically.",
     Icon: ClipboardCheck,
@@ -279,6 +286,7 @@ const STEPS = [
   {
     id: "step-8",
     title: "8. Final summary & Compare",
+    badge: "PDF & Compare",
     summary:
       "Read your estimated success rate with every source linked, download a PDF, or compare two ideas side by side.",
     Icon: FileText,
@@ -399,8 +407,8 @@ export default function Guide() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-semibold text-[var(--text)]">{step.title}</h3>
-                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                        {step.options.length} options
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted-chip)]">
+                        {step.badge}
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-[var(--muted-chip)]">{step.summary}</p>
