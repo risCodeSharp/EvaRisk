@@ -28,7 +28,7 @@ import {
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const card =
-  "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+  "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 sm:p-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 const DEPTH_CHOICES = [
   { key: "brief", label: "Brief", desc: "5 chapters · ~5 body pages (+ cover & appendix)" },
@@ -566,10 +566,10 @@ export default function AiReportDashboard({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Control Bar (Owner Only) */}
       {!isPublic && (
-        <div className={`${card} space-y-4`}>
+        <div className={`${card} space-y-6`}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F3F4F6] text-[var(--text)]">
@@ -663,12 +663,12 @@ export default function AiReportDashboard({
           </div>
 
           {/* Depth & Model selectors */}
-          <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-4 md:grid-cols-2">
+          <div className="grid gap-5 border-t border-[var(--border-subtle)] pt-5 md:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                 REPORT DEPTH
               </p>
-              <div role="radiogroup" aria-label="Report Depth" className="grid grid-cols-3 gap-2">
+              <div role="radiogroup" aria-label="Report Depth" className="grid grid-cols-3 gap-3">
                 {DEPTH_CHOICES.map((d) => {
                   const active = depth === d.key;
                   return (
@@ -678,7 +678,7 @@ export default function AiReportDashboard({
                       role="radio"
                       aria-checked={active}
                       onClick={() => setDepth(d.key)}
-                      className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
+                      className={`relative rounded-lg px-3.5 py-3 text-left transition-colors ${
                         active
                           ? "border-2 border-[var(--brand)] bg-[var(--brand-tint)]"
                           : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
@@ -693,7 +693,7 @@ export default function AiReportDashboard({
                         </span>
                       )}
                       <div className="pr-5 text-xs font-bold text-[var(--text)]">{d.label}</div>
-                      <div className={`text-[11px] ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>{d.desc}</div>
+                      <div className={`mt-1 text-[11px] leading-snug ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>{d.desc}</div>
                     </button>
                   );
                 })}
@@ -701,10 +701,10 @@ export default function AiReportDashboard({
             </div>
 
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                 AI REASONING MODEL TIER
               </p>
-              <div role="radiogroup" aria-label="AI Reasoning Model Tier" className="grid grid-cols-2 gap-2">
+              <div role="radiogroup" aria-label="AI Reasoning Model Tier" className="grid grid-cols-2 gap-3">
                 {MODEL_CHOICES.map((m) => {
                   const active = modelTier === m.key;
                   return (
@@ -714,7 +714,7 @@ export default function AiReportDashboard({
                       role="radio"
                       aria-checked={active}
                       onClick={() => setModelTier(m.key)}
-                      className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
+                      className={`relative rounded-lg px-3.5 py-3 text-left transition-colors ${
                         active
                           ? "border-2 border-[var(--brand)] bg-[var(--brand-tint)]"
                           : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
@@ -742,7 +742,7 @@ export default function AiReportDashboard({
                           </span>
                         )}
                       </div>
-                      <div className={`text-[11px] ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>
+                      <div className={`mt-1 text-[11px] leading-snug ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>
                         {m.desc}
                         {m.note && <span className={`ml-1 ${active ? "text-[var(--muted-chip)]" : "text-[var(--muted)]"}`}>{m.note}</span>}
                       </div>
@@ -890,7 +890,7 @@ export default function AiReportDashboard({
 
       {/* Empty State if no report generated yet */}
       {!report || !sections.length ? (
-        <div className={`${card} text-center py-12`}>
+        <div className={`${card} py-14 text-center`}>
           <FileText className="mx-auto h-10 w-10 text-[var(--brand)]/70" />
           <h3 className="mt-3 text-base font-bold text-[var(--text)]">
             No AI Validation Dossier Generated Yet
@@ -942,48 +942,48 @@ export default function AiReportDashboard({
             </div>
 
             {/* Key KPI Strip */}
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Success Rate
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[var(--text)]">
+                <p className="mt-1.5 text-2xl font-bold text-[var(--text)]">
                   {verdict.success_rate ?? "—"}%
                 </p>
-                <p className="text-[11px] text-[var(--muted)]">{verdict.confidence} confidence</p>
+                <p className="mt-1 text-[11px] text-[var(--muted)]">{verdict.confidence} confidence</p>
               </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Potential Score
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[var(--text)]">
+                <p className="mt-1.5 text-2xl font-bold text-[var(--text)]">
                   {verdict.potential_score ?? "—"}/100
                 </p>
-                <p className="text-[11px] text-[var(--muted)]">{verdict.potential_band || "Evaluated"}</p>
+                <p className="mt-1 text-[11px] text-[var(--muted)]">{verdict.potential_band || "Evaluated"}</p>
               </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Unit Price / Profit
                 </p>
-                <p className="mt-1 text-xl font-bold text-[var(--text)]">
+                <p className="mt-1.5 text-xl font-bold text-[var(--text)]">
                   ₹{formatInr(pricing.final_price || 0)}
                 </p>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
                   Margin {pricing.gross_margin_percent ?? 0}% (₹{formatInr(pricing.profit_per_unit || 0)})
                 </p>
               </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Total Cash Needed
                 </p>
-                <p className="mt-1 text-xl font-bold text-[var(--text)]">
+                <p className="mt-1.5 text-xl font-bold text-[var(--text)]">
                   ₹{formatInr(pricing.cash_needed || 0)}
                 </p>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
                   Break-even: {pricing.impossible ? "Impossible" : `${pricing.break_even_units}/mo`}
                 </p>
               </div>
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                 <div className="flex items-center justify-between gap-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                     Full Payback
@@ -995,10 +995,10 @@ export default function AiReportDashboard({
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xl font-bold text-[var(--text)]">
+                <p className="mt-1.5 text-xl font-bold text-[var(--text)]">
                   {pricing.payback_month ? `Month ${pricing.payback_month}` : ">36 months"}
                 </p>
-                <p className="text-[11px] text-[var(--muted)]">
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
                   {repPayload.total_words ? `${repPayload.total_words} words` : "Structured dossier"}
                 </p>
               </div>
@@ -1006,13 +1006,13 @@ export default function AiReportDashboard({
 
             {/* Visual Overview Charts (Dimensions, Operating Burn & Cash Sensitivity) */}
             {(dimensions.length > 0 || expenses.has_saved || sensitivity.length > 0) && (
-              <div className="mt-5 grid gap-4 lg:grid-cols-2">
+              <div className="mt-6 grid gap-5 lg:grid-cols-2">
                 {dimensions.length > 0 && (
-                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
-                    <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[var(--text)]">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5">
+                    <p className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--text)]">
                       Step 2 Potential Dimensions
                     </p>
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       {dimensions.map((d, idx) => {
                         const val = Number(d.value || 0);
                         const wt = Math.round(Number(d.weight || 0) * 100);
@@ -1037,8 +1037,8 @@ export default function AiReportDashboard({
                 )}
 
                 {expenses.has_saved && (
-                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
                       <p className="text-xs font-bold uppercase tracking-wide text-[var(--text)]">
                         Monthly Operating Burn
                       </p>
@@ -1046,7 +1046,7 @@ export default function AiReportDashboard({
                         ₹{formatInr(expenses.grand_monthly_burn || 0)}/mo
                       </span>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       {[
                         { label: "Team & Payroll", val: Number(expenses.team_total || 0), cls: "bg-[var(--brand)]" },
                         { label: "Rent & Space", val: Number(expenses.rent_total || 0), cls: "bg-[var(--muted)]" },
@@ -1076,8 +1076,8 @@ export default function AiReportDashboard({
                 )}
 
                 {sensitivity.length > 0 && (
-                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 lg:col-span-2">
-                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5 lg:col-span-2">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-bold uppercase tracking-wide text-[var(--brand-hover)]">
                         Sensitivity Cash Exposure
                       </p>
@@ -1122,7 +1122,7 @@ export default function AiReportDashboard({
 
             {/* Private Sharing Controls */}
             {!isPublic && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5">
                 <div className="flex items-start gap-2.5">
                   <Share2 className="mt-0.5 h-4 w-4 text-[var(--brand)]" />
                   <div>
@@ -1227,11 +1227,11 @@ export default function AiReportDashboard({
           </div>
 
           {/* Main 2-Column Dossier Layout */}
-          <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="grid gap-7 lg:grid-cols-[270px_minmax(0,1fr)]">
             {/* Sticky Left Chapter Navigation (Desktop) */}
             <aside className="hidden lg:block">
-              <div className="sticky top-6 space-y-4">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="sticky top-6 space-y-5">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                   <p className="mb-2.5 px-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
                     Report Chapters
                   </p>
@@ -1277,14 +1277,14 @@ export default function AiReportDashboard({
             </aside>
 
             {/* Right Reading Column */}
-            <div className="space-y-5">
+            <div className="space-y-6">
               {sections.map((sec, idx) => {
                 const isBusy = regenBusyId === sec.section_id;
                 return (
                   <article
                     key={sec.section_id}
                     id={`ai-chapter-${sec.chapter_number}`}
-                    className={`${card} scroll-mt-6 space-y-4`}
+                    className={`${card} scroll-mt-6 space-y-5`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
                       <div>

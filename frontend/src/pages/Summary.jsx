@@ -35,7 +35,7 @@ import {
 } from "../lib/semanticTokens";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
-const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 sm:p-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const tagCls = "inline-block rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]";
 
 export default function Summary() {
@@ -102,7 +102,7 @@ export default function Summary() {
   if (error && !data && !publicAiData) return <StepError id={!isPublic ? id : null} current={8} error={error} />;
   if (isPublic && publicAiData) {
     return (
-      <div className="mx-auto max-w-[1160px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[1160px] space-y-7 px-4 py-7 sm:px-6 sm:py-9">
         <AiReportDashboard publicData={publicAiData} publicToken={token} />
       </div>
     );
@@ -121,10 +121,10 @@ export default function Summary() {
   };
 
   return (
-    <div className="mx-auto max-w-[1120px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-[1120px] space-y-7 px-4 py-7 sm:px-6 sm:py-9">
       {!isPublic && <StepBar id={id} current={8} />}
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{data.idea_title} · {data.business_type}</p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">{t("summary.heading")}</h1>
@@ -204,7 +204,7 @@ export default function Summary() {
 
       {/* Deterministic Verdict Snapshot Bar */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] border-l-4 bg-[var(--surface)] p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] border-l-4 bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${
           h.success_rate >= 70 && h.payback_month
             ? "border-l-[var(--success)]"
             : h.success_rate >= 50
@@ -253,7 +253,7 @@ export default function Summary() {
       </div>
 
       {/* Four headline numbers (section 5.8) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div
           className={`${card} border-t-2 ${
             h.success_rate >= 70
@@ -352,7 +352,7 @@ export default function Summary() {
       </div>
 
       {/* Six structured summary cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {data.sections.map((sec, idx) => {
           const isLead = idx === 0 || idx === 5;
           const IconComp = idx === 0 ? Target : idx === 1 ? BarChart3 : idx === 2 ? ShieldCheck : idx === 3 ? IndianRupee : idx === 4 ? Sparkles : AlertTriangle;
@@ -378,8 +378,8 @@ export default function Summary() {
 
       {/* Stored AI & ML Algorithm Results */}
       {data.ml_insights && (
-        <div className={`${card} space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <div className={`${card} space-y-5`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text)]">
                 <Sparkles className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
@@ -401,12 +401,12 @@ export default function Summary() {
             )}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {data.ml_insights.monte_carlo && (() => {
               const mc = data.ml_insights.monte_carlo;
               const badge = getRiskBadgeMeta(mc.risk_label, mc.payback_prob_24m, mc.runway_risk_pct);
               return (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 text-xs space-y-1.5">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5 text-xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-[var(--text)]">Monte Carlo Risk ({mc.trials.toLocaleString()} runs)</span>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.badgeCls}`}>
@@ -427,7 +427,7 @@ export default function Summary() {
             })()}
 
             {data.ml_insights.standout_ml && (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 text-xs space-y-1.5">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5 text-xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-[var(--text)]">Semantic Feature ML</span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
@@ -453,7 +453,7 @@ export default function Summary() {
               </div>
             )}
 
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 text-xs space-y-1.5">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5 text-xs space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[var(--text)]">Bayesian Proof &amp; Themes</span>
                 {data.ml_insights.bayesian_proof && (
@@ -491,9 +491,9 @@ export default function Summary() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 text-xs">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 sm:p-5 text-xs">
             <p className="font-bold text-[var(--text)]">What these AI &amp; ML techniques mean (in plain English)</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-[11px] text-[var(--muted)]">
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-[11px] leading-relaxed text-[var(--muted)]">
               <p><strong className="text-[var(--text)]">Monte Carlo Risk:</strong> Simulates 1,000 fluctuating demand/cost paths so you know your real break-even probability and emergency cash reserve.</p>
               <p><strong className="text-[var(--text)]">Semantic Embeddings:</strong> Understands meaning similarity (not just exact keywords) between your features and competitors.</p>
               <p><strong className="text-[var(--text)]">Bayesian Confidence:</strong> Shrinks small/friend samples toward reality and shows the 95% likely buyer conversion band.</p>
@@ -550,9 +550,9 @@ export default function Summary() {
             </Link>
           )}
         </div>
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-3 text-sm">
           {data.sources.map((src) => (
-            <li key={src.number} className="flex flex-wrap items-baseline gap-2 border-t border-[var(--border-subtle)] pt-2.5">
+            <li key={src.number} className="flex flex-wrap items-baseline gap-2 border-t border-[var(--border-subtle)] pt-3">
               <span className={tagCls}>Source {src.number}</span>
               <span className="rounded bg-[var(--page)] px-2 py-0.5 text-xs text-[var(--muted)]">{src.kind}</span>
               <span className="font-medium text-[var(--text)]">{src.title}</span>
