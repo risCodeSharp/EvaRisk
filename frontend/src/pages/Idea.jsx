@@ -27,7 +27,7 @@ const EMPTY = Object.fromEntries(FIELDS.map((f) => [f, ""]));
 const MAX_FILE = 5 * 1024 * 1024;
 const box = "mt-1.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)]";
 const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
-const CLARITY_COLOR = { Vague: "var(--danger)", Okay: "var(--warning)", Clear: "var(--success)" };
+const CLARITY_COLOR = { Vague: "var(--danger)", Okay: "var(--warning)", Clear: "var(--brand)" };
 
 function Chips({ options, value, onPick }) {
   return (
@@ -466,15 +466,15 @@ export default function Idea() {
         <div className={card}>
           <div className="mb-2 flex justify-between text-sm font-semibold">
             <span className="text-[var(--text)]">Required details</span>
-            <span className={allFilled ? "text-[var(--success)]" : "text-[var(--muted)]"}>{filled} of {requiredList.length}</span>
+            <span className={allFilled ? "text-[var(--brand)]" : "text-[var(--muted)]"}>{filled} of {requiredList.length}</span>
           </div>
           <div className="h-2 rounded-full bg-[var(--track)]">
-            <div className={`h-2 rounded-full transition-all ${allFilled ? "bg-[var(--success)]" : "bg-[var(--brand)]"}`}
+            <div className="h-2 rounded-full bg-[var(--brand)] transition-all"
               style={{ width: `${(filled / requiredList.length) * 100}%` }} />
           </div>
           <ul className="mt-3 space-y-1.5 text-sm">
             {status.map((s) => (
-              <li key={s.key} className={s.ok ? "font-medium text-[var(--success)]" : "text-[var(--muted)]"}>
+              <li key={s.key} className={s.ok ? "font-medium text-[var(--brand)]" : "text-[var(--muted)]"}>
                 {s.ok ? "✓" : "○"} {s.label}
               </li>
             ))}
@@ -489,7 +489,7 @@ export default function Idea() {
           {form.idea_text.trim() === "" ? (
             <p className="text-sm text-[var(--muted)]">Type your idea and we will check how clear it is.</p>
           ) : hints.missing.length === 0 ? (
-            <p className="text-sm font-medium text-[var(--success)]">Your idea covers who, money, how often and detail.</p>
+            <p className="text-sm font-medium text-[var(--brand)]">Your idea covers who, money, how often and detail.</p>
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
               {hints.missing.map((m) => <li key={m.key}>{m.hint}</li>)}
