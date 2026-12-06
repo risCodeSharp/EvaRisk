@@ -149,7 +149,7 @@ class GeminiCallEnvelope(BaseModel):
 
 class AiSectionStored(GeminiSectionItem):
     """Persisted structured chapter enriched with deterministic server metadata."""
-    chapter_number: int = Field(..., ge=1, le=10)
+    chapter_number: int = Field(..., ge=1, le=12)
     title: str = Field(..., min_length=2, max_length=120)
     is_fallback: bool = False
     validation_notes: list[str] = Field(default_factory=list)

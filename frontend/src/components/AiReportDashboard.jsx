@@ -29,7 +29,7 @@ const card =
 const DEPTH_CHOICES = [
   { key: "brief", label: "Brief", desc: "~5 body pages (+ cover & appendix) · ~1,800 words" },
   { key: "standard", label: "Standard", desc: "8–10 body pages (+ cover & appendix) · ~3,600 words" },
-  { key: "detailed", label: "Detailed", desc: "12–15 body pages (+ cover & appendix) · ~5,500 words" },
+  { key: "detailed", label: "Detailed", desc: "12 chapters · 12–16+ pages · cash curve & gates" },
 ];
 
 const MODEL_CHOICES = [
@@ -625,7 +625,9 @@ export default function AiReportDashboard({
                 )}
                 <span>
                   {generating
-                    ? "Generating 10 Chapters..."
+                    ? depth === "detailed"
+                      ? "Generating 12 Chapters..."
+                      : "Generating 10 Chapters..."
                     : report
                     ? "Generate New Version"
                     : "Generate AI Report"}
@@ -1214,7 +1216,7 @@ export default function AiReportDashboard({
                           onToggleFact={setActiveFactId}
                         />
                       ))}
-                      {sec.chapter_number === 6 && pricing?.cash_curve_36?.length > 0 && (() => {
+                      {(sec.chapter_number === (sections.some((s) => s.chapter_number === 11) ? 11 : 6)) && pricing?.cash_curve_36?.length > 0 && (() => {
                         const curve = pricing.cash_curve_36;
                         const vals = curve.map((p) => Number(p.cumulative_net || 0));
                         const minV = Math.min(...vals, 0);
@@ -1256,7 +1258,7 @@ export default function AiReportDashboard({
                       </div>
                     )}
 
-                    {(sec.chapter_number === 1 || sec.chapter_number === 10) && sec.next_action && (
+                    {(sec.chapter_number === 1 || sec.chapter_number === 10 || sec.chapter_number === 12) && sec.next_action && (
                       <div className="flex items-start gap-2 rounded-lg bg-[#FEE2E2]/60 px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
                         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                         <span>

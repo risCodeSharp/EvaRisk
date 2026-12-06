@@ -516,8 +516,8 @@ def test_detailed_option_a_tables_takeaways_and_cash_curve(client):
         assert "ch8_question_audit" in keys_rich
         assert "ch8_sample_audit" in keys_rich
 
-        # Verify PDF HTML renders 36-point cash curve SVG + table takeaway & note cleanly
-        secs = [build_fallback_section(ch, pack_rich, depth="detailed").model_dump() for ch in range(1, 11)]
+        # Verify PDF HTML renders all 12 chapters, 36-point cash curve SVG in Ch 11, table takeaways & notes cleanly
+        secs = [build_fallback_section(ch, pack_rich, depth="detailed").model_dump() for ch in range(1, 13)]
         for a in adds_rich:
             blk = dict(a["block"])
             blk["takeaway"] = a["fallback_takeaway"]
@@ -540,10 +540,27 @@ def test_detailed_option_a_tables_takeaways_and_cash_curve(client):
             {"sections": secs, "pricing_snapshot": pack_rich["pricing"], "methodology_disclaimer": "Deterministic."},
             pack_rich,
         )
+        assert "Chapter 11" in html_out
+        assert "Chapter 12" in html_out
         assert "36-Month Cumulative Net Cash Trajectory" in html_out
         assert "<polyline" in html_out
         assert "Price Sensitivity (-20% to +20% Around Current Price)" in html_out
+        assert "Deterministic Go / Conditional Go / Pivot Scorecard" in html_out
         assert "Takeaway:" in html_out
         assert "demand may change" in html_out
+
+        # 4. End-to-end start_report_generation(..., depth="detailed") produces 12 completed chapters
+        from app.models import Idea as IdeaModel, User
+        idea_obj = db.get(IdeaModel, idea_id)
+        user_obj = db.query(User).filter(User.email == "opt_a_detailed@example.com").one()
+        rep_det, reused_det = start_report_generation(
+            idea_obj, user_obj.id, db, depth="detailed", language="English", model_tier="flash", sync=True
+        )
+        assert not reused_det
+        assert rep_det.status == "completed"
+        rep_json = json.loads(rep_det.report_json)
+        assert len(rep_json["sections"]) == 12
+        assert rep_json["sections"][10]["chapter_number"] == 11
+        assert rep_json["sections"][11]["chapter_number"] == 12
     finally:
         db.close()

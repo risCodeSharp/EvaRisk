@@ -18,6 +18,8 @@ CHAPTER_META: dict[int, tuple[str, str]] = {
     8: ("ch8_customer_validation", "Customer Validation Evidence & Sample Quality"),
     9: ("ch9_risk_register", "Evidence-Backed Risk Register"),
     10: ("ch10_action_plan_sources", "30/60/90-Day Staged Execution Plan"),
+    11: ("ch11_financial_scenarios_levers", "Financial Scenarios, Price Sensitivity & Funding Levers"),
+    12: ("ch12_validation_gates_scorecard", "Validation Gate Matrix & Go/Pivot Decision Scorecard"),
 }
 
 _VERDICT_LABELS = ("Conditional Go", "Go", "Pivot")
@@ -1005,7 +1007,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
 
     out_items: list[dict[str, Any]] = []
 
-    # --- SECTION 1 (Chapter 6 — ALWAYS built) ---
+    # --- SECTION 1 (Chapter 11 in Detailed — ALWAYS built) ---
     # 1a. 36-Month Cash & Payback Trajectory
     ms_rows = [
         [
@@ -1026,7 +1028,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
     t1_fids = pick_fids("F_FIRST_PROFIT_MONTH", "F_PAYBACK_MONTH", "F_CASH_NEEDED")
     out_items.append({
         "table_key": "ch6_timeline_milestones",
-        "chapter_number": 6,
+        "chapter_number": 11,
         "block": {
             "type": "table",
             "title": "36-Month Cash & Payback Trajectory Milestones",
@@ -1058,7 +1060,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
         ps_fids = pick_fids("F_PSENS_MINUS_20", "F_PRICE_FINAL", "F_PSENS_PLUS_20")
         out_items.append({
             "table_key": "ch6_price_sensitivity",
-            "chapter_number": 6,
+            "chapter_number": 11,
             "block": {
                 "type": "table",
                 "title": "Price Sensitivity (-20% to +20% Around Current Price)",
@@ -1090,7 +1092,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
     lv_fids = pick_fids("F_DERIVED_FUNDING_GAP", "F_DERIVED_DEFERRABLE_STARTUP", "F_DERIVED_PRESALE_10_SEATS")
     out_items.append({
         "table_key": "ch6_funding_levers",
-        "chapter_number": 6,
+        "chapter_number": 11,
         "block": {
             "type": "table",
             "title": "Funding-Gap Reduction Levers",
@@ -1214,7 +1216,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
             "fallback_fact_ids": pick_fids("F_TEST_STRANGERS", "F_TEST_FRIENDS"),
         })
 
-    # --- SECTION 4 (Chapter 10 — ALWAYS built, using Step 7 pass marks) ---
+    # --- SECTION 4 (Chapter 12 in Detailed — ALWAYS built, using Step 7 pass marks) ---
     pm = val.get("pass_marks") or {}
     min_int = pm.get("min_interviews", 10)
     min_int_pct = pm.get("min_interview_yes_pct", 70)
@@ -1232,7 +1234,7 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
     g_fids = pick_fids("F_TEST_PASS_MARKS", "F_EXP_LEAN_BURN", "F_BREAK_EVEN_UNITS")
     out_items.append({
         "table_key": "ch10_gate_matrix",
-        "chapter_number": 10,
+        "chapter_number": 12,
         "block": {
             "type": "table",
             "title": "90-Day Milestone Gates & Step 7 Pass Marks",
@@ -1244,6 +1246,30 @@ def build_detailed_addendum_blocks(fact_pack: dict[str, Any]) -> list[dict[str, 
             f"Pass marks require >={min_int_pct}% interview yes, >={min_surv_pct}% survey pay, and {wl_tgt}+ waitlist signups before hiring."
         ),
         "fallback_fact_ids": pick_fids("F_TEST_PASS_MARKS", "F_EXP_LEAN_BURN"),
+    })
+
+    # 12b. Go / Conditional Go / Pivot Decision Scorecard
+    scorecard_rows = [
+        ["Current Deterministic Verdict", str(v.get("label") or "Conditional Go"), f"{v.get('success_rate')}% feasibility ({v.get('confidence')} confidence)"],
+        ["Step 2 Potential Score", f"{v.get('potential_score')}/100", f"Input completeness: {v.get('input_completeness')}"],
+        ["Step 7 Real-World Proof", f"{val.get('evidence_score')}/100" if val.get("has_tests") else "Not tested yet", f"Evidence strength: {v.get('evidence_strength')}; threshold >=50 with Medium/High confidence"],
+        ["Funding Gap Resolution", f"₹{format_inr(gap_amt)} shortfall" if gap_amt else "Covered", f"Cut ₹{format_inr(defer_amt)} deferrable setup or fund gap before scaling"],
+    ]
+    sc_fids = pick_fids("F_VERDICT", "F_SUCCESS_RATE", "F_TEST_EVIDENCE_SCORE")
+    out_items.append({
+        "table_key": "ch12_verdict_scorecard",
+        "chapter_number": 12,
+        "block": {
+            "type": "table",
+            "title": "Deterministic Go / Conditional Go / Pivot Scorecard",
+            "headers": ["Decision Criterion", "Current Reading", "Unlock Condition for Go"],
+            "rows": scorecard_rows,
+            "fact_ids": sc_fids,
+        },
+        "fallback_takeaway": (
+            f"{v.get('label') or 'Conditional Go'} ({v.get('success_rate')}% feasibility) upgrades only after passing Step 7 proof and closing the ₹{format_inr(gap_amt)} gap."
+        ),
+        "fallback_fact_ids": pick_fids("F_VERDICT", "F_SUCCESS_RATE"),
     })
 
     return out_items

@@ -315,12 +315,13 @@ def build_report_html(
         else ""
     )
 
+    has_ch11 = any(int(s.get("chapter_number") or 0) == 11 for s in sections)
     cited_nums: set[int] = set()
     chapters_html: list[str] = []
     for sec in sections:
         ch_num = int(sec.get("chapter_number") or 0)
         blocks_html = "".join(_render_block_html(b, ref_index_map, cited_nums) for b in (sec.get("blocks") or []))
-        if ch_num == 6 and cash_curve_svg:
+        if cash_curve_svg and ((has_ch11 and ch_num == 11) or (not has_ch11 and ch_num == 6)):
             blocks_html += (
                 '<div class="chart-card"><div class="chart-title">'
                 "36-Month Cumulative Net Cash Trajectory (Months 1–36)</div>"
@@ -338,7 +339,7 @@ def build_report_html(
         next_act = sec.get("next_action")
         act_html = (
             f'<div class="next-action"><strong>Priority Action:</strong> {_esc(next_act)}</div>'
-            if (ch_num in {1, 10} and next_act)
+            if (ch_num in {1, 10, 12} and next_act)
             else ""
         )
         chapters_html.append(
@@ -885,7 +886,7 @@ def render_ai_report_pdf(
     cache_dir = Path(UPLOAD_DIR) / "report_pdfs"
     cache_dir.mkdir(parents=True, exist_ok=True)
     mode_tag = "pub" if public_mode else "own"
-    cache_file = cache_dir / f"report_{report.id}_{report.data_hash[:12]}_{upd_ts}_{mode_tag}_r3.pdf"
+    cache_file = cache_dir / f"report_{report.id}_{report.data_hash[:12]}_{upd_ts}_{mode_tag}_r4.pdf"
 
     if cache_file.is_file() and cache_file.stat().st_size > 100:
         data = cache_file.read_bytes()

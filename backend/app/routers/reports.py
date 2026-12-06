@@ -93,7 +93,7 @@ def _to_status_out(idea: Idea, report: AiReport, db: Session) -> AiReportStatusO
         model_name=report.model_name,
         is_stale=stale,
         completed_calls=done_calls,
-        total_calls=5,
+        total_calls=max((s.call_index for s in sec_rows), default=5),
         completed_sections=done_secs,
         total_sections=len(sec_rows) or 10,
         input_tokens=int(report.input_tokens or 0),

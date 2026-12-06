@@ -26,6 +26,7 @@ from app.config import (
 from app.database import SessionLocal
 from app.models import AiReport, AiReportSection, Idea, User
 from app.services.fact_pack import compact_fact_pack_for_prompt, prepare_report_fact_pack
+from app.services.standout import format_inr
 from app.services.report_validator import (
     CHAPTER_META,
     build_detailed_addendum_blocks,
@@ -36,7 +37,7 @@ from app.services.report_validator import (
     validate_table_takeaway,
 )
 
-PROMPT_VERSION = "v2.3"
+PROMPT_VERSION = "v2.4"
 STALE_JOB_SECONDS = 300
 
 DEPTH_SPECS: dict[str, dict[str, Any]] = {
@@ -558,9 +559,66 @@ def _attach_detailed_addendums_and_takeaways(
         by_chapter.setdefault(int(item["chapter_number"]), []).append(blk)
 
     detailed_titles = {item["block"].get("title") for item in addendums}
+    pr = fact_pack.get("pricing") or {}
+    dc = fact_pack.get("derived_cross_checks") or {}
+    v = fact_pack.get("verdict") or {}
+    val = fact_pack.get("validation") or {}
+
     for ch_num, new_blocks in by_chapter.items():
         row = sec_by_ch.get(ch_num)
-        if not row or not row.section_json:
+        if not row:
+            continue
+        if ch_num in (11, 12):
+            sec_id, sec_title = CHAPTER_META[ch_num]
+            if ch_num == 11:
+                hl = (
+                    f"36-month cash trajectory, -20% to +20% pricing & ₹{format_inr(dc.get('funding_gap') or 0)} levers"
+                    if (dc.get("funding_gap") or 0) > 0
+                    else f"36-month cash trajectory & price sensitivity around ₹{format_inr(pr.get('final_price') or 0)}"
+                )
+                intro = (
+                    f"This financial deep dive models cumulative cash across all 36 months at ₹{format_inr(pr.get('final_price') or 0)} "
+                    f"per {pr.get('billing_unit') or 'unit'}, tests -20% to +20% price shifts holding unit cost and growth constant, "
+                    f"and quantifies how deferring ₹{format_inr(dc.get('deferrable_startup_total') or 0)} in start-up items affects launch cash."
+                )
+                intro_fids = [f for f in ("F_PRICE_FINAL", "F_CASH_NEEDED", "F_DERIVED_DEFERRABLE_STARTUP") if f in (fact_pack.get("facts") or {})]
+                next_act = None
+            else:
+                hl = f"{v.get('label') or 'Conditional Go'} ({v.get('success_rate')}% feasibility): Step 7 pass marks & Go/Pivot gates"
+                intro = (
+                    f"Your deterministic {v.get('label') or 'Conditional Go'} verdict ({v.get('success_rate')}% feasibility) is governed by "
+                    f"Step 2 potential ({v.get('potential_score')}/100) and Step 7 evidence ({val.get('evidence_strength') or 'Low'}). "
+                    "Pass every quantitative Step 7 gate below before deploying non-essential fixed capital."
+                )
+                intro_fids = [f for f in ("F_VERDICT", "F_SUCCESS_RATE", "F_TEST_PASS_MARKS") if f in (fact_pack.get("facts") or {})]
+                next_act = "Clear Days 1–30 Step 7 pass marks before unlocking start-up spend."
+
+            sec_dict = {
+                "section_id": sec_id,
+                "chapter_number": ch_num,
+                "title": sec_title,
+                "headline": hl[:180],
+                "blocks": [{"type": "paragraph", "text": intro, "fact_ids": intro_fids[:3]}] + new_blocks,
+                "data_gaps": [],
+                "next_action": next_act,
+                "is_fallback": False,
+                "validation_notes": [],
+                "word_count": 0,
+            }
+            # Recompute accurate word count
+            sec_dict["word_count"] = sum(
+                len(str(cell).split())
+                for b in sec_dict["blocks"]
+                for row_cells in ([b.get("text") or "", b.get("title") or "", b.get("note") or "", b.get("takeaway") or ""], b.get("headers") or [], *(b.get("rows") or []))
+                for cell in (row_cells if isinstance(row_cells, list) else [row_cells])
+                if cell
+            )
+            row.status = "completed"
+            row.is_fallback = False
+            row.section_json = json.dumps(sec_dict, ensure_ascii=False)
+            continue
+
+        if not row.section_json:
             continue
         try:
             sec_dict = json.loads(row.section_json)
@@ -572,7 +630,6 @@ def _attach_detailed_addendums_and_takeaways(
             if b.get("title") not in detailed_titles
         ]
         sec_dict["blocks"] = base_blocks + new_blocks
-        # Update word count cleanly
         added_words = sum(
             len(str(cell).split())
             for b in new_blocks
@@ -978,6 +1035,20 @@ def _initialize_report_record(
                     fact_deps_json=json.dumps(deps),
                 )
             )
+    if depth == "detailed":
+        for ch in (11, 12):
+            sec_id, _ = CHAPTER_META[ch]
+            db.add(
+                AiReportSection(
+                    ai_report_id=report.id,
+                    section_id=sec_id,
+                    chapter_number=ch,
+                    call_index=6,
+                    status="pending",
+                    model_name=model_name,
+                    fact_deps_json="[]",
+                )
+            )
     db.commit()
     db.refresh(report)
     return report
@@ -1013,7 +1084,7 @@ def execute_report_generation(
             sec_by_ch = {r.chapter_number: r for r in sec_rows}
 
             prior_headlines: list[str] = []
-            for ch in range(1, 11):
+            for ch in range(1, 13):
                 existing = sec_by_ch.get(ch)
                 if existing and existing.status == "completed" and existing.section_json and (not only_calls or existing.call_index not in only_calls):
                     try:
