@@ -546,7 +546,7 @@ export default function Potential() {
                   type="text"
                   aria-label="Target location or online focus"
                   placeholder="Area or online focus (e.g. Pune, Mumbai, Online)"
-                  className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)]"
+                  className="h-9 min-w-[180px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                   value={aiMarketArea}
                   onChange={(e) => setAiMarketArea(e.target.value)}
                 />
@@ -554,9 +554,9 @@ export default function Potential() {
                   type="button"
                   onClick={() => loadAiMarketPrices({ area: aiMarketArea, forceRefresh: true })}
                   disabled={aiMarketLoading}
-                  className={BTN_PRIMARY_SM}
+                  className={`${BTN_PRIMARY_SM} h-9`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{aiMarketLoading ? "Finding prices..." : "Find AI prices"}</span>
                 </button>
               </div>
@@ -653,7 +653,7 @@ export default function Potential() {
 
             <div className="flex gap-2">
               <input type="url" aria-label="Web page address" placeholder="https://example.com/product-page"
-                className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]"
                 value={url} onChange={(e) => setUrl(e.target.value)} />
               <button type="button" onClick={readPage} disabled={looking || url.trim().length < 4} className={BTN_SECONDARY}>
                 <Globe className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />

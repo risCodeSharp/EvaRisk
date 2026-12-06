@@ -494,7 +494,7 @@ export default function Competitors() {
                   type="text"
                   aria-label="Target city or online market"
                   placeholder="Market focus (e.g. Pune, Bengaluru, Online)"
-                  className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)]"
+                  className="h-9 min-w-[180px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                   value={aiArea}
                   onChange={(e) => setAiArea(e.target.value)}
                 />
@@ -502,9 +502,9 @@ export default function Competitors() {
                   type="button"
                   onClick={discoverWithAi}
                   disabled={aiDiscoverLoading}
-                  className={BTN_PRIMARY_SM}
+                  className={`${BTN_PRIMARY_SM} h-9`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{aiDiscoverLoading ? "Finding..." : "Generate competitors & points"}</span>
                 </button>
               </div>
@@ -697,7 +697,7 @@ export default function Competitors() {
                     <div className="mt-1.5 flex gap-2">
                       <input
                         type="url"
-                        className="h-10 w-full rounded-lg border border-[var(--border)] bg-white px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]"
+                        className="h-10 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-white px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]"
                         placeholder="https://..."
                         value={row.website_url}
                         onChange={(e) => updateRow(idx, "website_url", e.target.value)}
@@ -765,7 +765,7 @@ export default function Competitors() {
                     <input
                       type="text"
                       placeholder="Add a point (e.g. 24/7 live tutors, ₹999/mo plan)..."
-                      className="h-8 w-full rounded-lg border border-[var(--border)] px-2.5 text-xs text-[var(--text)] focus:border-[var(--brand)]"
+                      className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] px-2.5 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                       value={newFeatures[idx] || ""}
                       onChange={(e) => setNewFeatures((prev) => ({ ...prev, [idx]: e.target.value }))}
                       onKeyDown={(e) => {
