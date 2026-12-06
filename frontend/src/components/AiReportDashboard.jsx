@@ -570,19 +570,19 @@ export default function AiReportDashboard({
       {/* Control Bar (Owner Only) */}
       {!isPublic && (
         <div className={`${card} space-y-4`}>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[var(--text)]">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <h2 className="text-lg font-bold text-[var(--text)]">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F3F4F6] text-[var(--text)]">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-lg font-bold leading-snug text-[var(--text)]">
                   AI Business Validation Report Generator
                 </h2>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  Generates a structured 5–15 page founder dossier grounded strictly in your verified Steps 1–7 records.
+                </p>
               </div>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Generates a structured 5–15 page founder dossier grounded strictly in your verified Steps 1–7 records.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -590,29 +590,35 @@ export default function AiReportDashboard({
                 const curVer = versions.find((v) => v.id === report?.id) || versions[0];
                 const curStatus = curVer?.status || report?.status || "completed";
                 return (
-                  <div className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]">
-                    <History className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                    {curStatus === "completed" ? (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
-                    ) : curStatus === "failed" ? (
-                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--danger)]" aria-hidden="true" />
-                    ) : (
-                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--muted)]" aria-hidden="true" />
-                    )}
+                  <div className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] transition-colors hover:border-[var(--muted)] focus-within:border-[var(--brand)] focus-within:ring-2 focus-within:ring-[var(--brand)]/25">
+                    <History className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                    <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center" aria-hidden="true">
+                      {curStatus === "completed" ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                      ) : curStatus === "failed" ? (
+                        <span className="inline-block h-2 w-2 rounded-full bg-[var(--danger)]" />
+                      ) : (
+                        <span className="inline-block h-2 w-2 rounded-full bg-[var(--muted)]" />
+                      )}
+                    </span>
+                    <span className="font-medium leading-none text-[var(--text)]">
+                      v{curVer.report_version} · {curVer.depth} ({curStatus})
+                    </span>
+                    <ChevronDown
+                      className="ml-0.5 h-3.5 w-3.5 shrink-0 text-[var(--muted)]"
+                      aria-hidden="true"
+                    />
                     <select
                       aria-label="Report version history"
-                      value={report?.id || ""}
+                      value={report?.id || curVer.id}
                       onChange={(e) => loadSpecificReport(Number(e.target.value))}
-                      className="bg-transparent font-medium text-[var(--text)] focus:outline-none"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     >
-                      {versions.map((v) => {
-                        const marker = v.status === "completed" ? "✓ " : v.status === "failed" ? "⚠ " : "• ";
-                        return (
-                          <option key={v.id} value={v.id}>
-                            {marker}v{v.report_version} · {v.depth} ({v.status})
-                          </option>
-                        );
-                      })}
+                      {versions.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          v{v.report_version} · {v.depth} ({v.status})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 );
