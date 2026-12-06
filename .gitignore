@@ -20,7 +20,7 @@ dist/
 # IDE
 .vscode/
 .idea/
-.zip
+*.zip
 
 # Operating system
 .DS_Store
