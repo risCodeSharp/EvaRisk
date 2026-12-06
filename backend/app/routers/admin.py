@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import admin_user
 from app.models import Assessment, Idea, RuleVersion, Test, TestAnswer, TestQuestion, TestResponse, TestResult, User
+from app.schemas.ai_report import AiCostStatsOut
+from app.services.ai_report import get_admin_ai_cost_stats
 from app.services.rules import get_active_rule_version, merge_parameters
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -138,3 +140,11 @@ def delete_spam_response(
     db.query(TestAnswer).filter(TestAnswer.response_id == resp.id).delete(synchronize_session=False)
     db.delete(resp)
     db.commit()
+
+
+@router.get("/ai-costs", response_model=AiCostStatsOut)
+def get_ai_cost_telemetry(
+    _: User = Depends(admin_user),
+    db: Session = Depends(get_db),
+):
+    return get_admin_ai_cost_stats(db)

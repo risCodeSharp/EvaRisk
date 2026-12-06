@@ -1,17 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import i18n from "../i18n";
+import { Download, KeyRound, MailCheck, Save, Trash2, User as UserIcon } from "lucide-react";
 import { api, clearSession, getToken } from "../lib/api";
 
-const BASE = "http://127.0.0.1:8000";
-const card = "rounded-xl border border-[#E3E1D8] bg-white p-5 space-y-3";
-const box = "mt-1 w-full rounded-lg border border-[#CFCDC2] bg-white p-2 text-sm";
+const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3.5";
+const box = "mt-1.5 h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] transition-colors focus:border-[#DC2626]";
 
 export default function Settings() {
   const nav = useNavigate();
   const [user, setUser] = useState(null);
   const [name, setName] = useState("");
-  const [language, setLanguage] = useState("en");
 
   const [verifyCode, setVerifyCode] = useState("");
   const [devVerifyCode, setDevVerifyCode] = useState("");
@@ -28,7 +27,6 @@ export default function Settings() {
       .then((u) => {
         setUser(u);
         setName(u.name);
-        setLanguage(u.language);
       })
       .catch((e) => setError(e.message));
   }, []);
@@ -40,13 +38,11 @@ export default function Settings() {
     try {
       const updated = await api("/api/auth/settings", {
         method: "PUT",
-        body: { name, language },
+        body: { name, language: "en" },
       });
       setUser(updated);
       localStorage.setItem("name", updated.name);
-      localStorage.setItem("lang", updated.language);
-      i18n.changeLanguage(updated.language);
-      setMsg("Profile and language saved.");
+      setMsg("Profile saved.");
     } catch (e2) {
       setError(e2.message);
     }
@@ -136,106 +132,116 @@ export default function Settings() {
     }
   };
 
-  if (error && !user) return <p className="p-6 text-[#C0463A]">{error}</p>;
-  if (!user) return <p className="p-6">Loading...</p>;
+  if (error && !user) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (!user) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   return (
-    <div className="mx-auto max-w-2xl p-6 space-y-5">
-      <h1 className="text-2xl font-semibold">Profile and settings</h1>
-      {error && <p className="text-sm text-[#C0463A]">{error}</p>}
-      {msg && <p className="text-sm text-[#2F6F5E]">{msg}</p>}
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <h1 className="text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">Profile and settings</h1>
+      {error && <p className="text-sm font-medium text-[#DC2626]">{error}</p>}
+      {msg && <p className="text-sm font-medium text-[#16A34A]">{msg}</p>}
 
       <form onSubmit={saveProfile} className={card}>
-        <h2 className="font-semibold">Account details</h2>
-        <p className="text-xs text-[#5F625B]">{user.email}</p>
-        <label className="block text-sm">Name
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
+          <UserIcon className="h-4 w-4 text-[#DC2626]" />
+          <span>Account details</span>
+        </h2>
+        <p className="text-xs text-[#737373]">{user.email}</p>
+        <label className="block text-sm font-medium text-[#171717]">Name
           <input className={box} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60} />
         </label>
-        <label className="block text-sm">Language
-          <select className={box} value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="en">English</option>
-            <option value="hi">Hindi (हिन्दी)</option>
-            <option value="mr">Marathi (मराठी)</option>
-          </select>
-        </label>
-        <button className="rounded-lg bg-[#2F6F5E] px-4 py-2 text-sm font-medium text-white">
-          Save settings
+        <button className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B]">
+          <Save className="h-4 w-4" />
+          <span>Save settings</span>
         </button>
       </form>
 
       <div className={card}>
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Email verification</h2>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            user.email_verified ? "bg-[#E6F0EC] text-[#2F6F5E]" : "bg-[#F7ECD9] text-[#B7791F]"
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
+            <MailCheck className="h-4 w-4 text-[#DC2626]" />
+            <span>Email verification</span>
+          </h2>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+            user.email_verified ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEF3C7] text-[#B45309]"
           }`}>
             {user.email_verified ? "Verified" : "Not verified"}
           </span>
         </div>
         {!user.email_verified && (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <button
               type="button"
               onClick={requestVerify}
-              className="rounded-lg border border-[#2F6F5E] px-3 py-1.5 text-sm text-[#2F6F5E]"
+              className="h-9 rounded-lg border border-[#DC2626] bg-white px-3.5 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50"
             >
               Get verification code
             </button>
             {devVerifyCode && (
-              <p className="rounded bg-[#F6F5F0] p-2 text-xs">
-                Demo verification code: <code>{devVerifyCode}</code>
+              <p className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5 text-xs text-[#525252]">
+                Demo verification code: <code className="font-semibold text-[#171717]">{devVerifyCode}</code>
               </p>
             )}
             <form onSubmit={verifyEmail} className="flex gap-2">
               <input
                 type="text"
                 placeholder="Enter verification code"
-                className="w-full rounded-lg border border-[#CFCDC2] p-2 text-sm"
+                className="h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] focus:border-[#DC2626]"
                 value={verifyCode}
                 onChange={(e) => setVerifyCode(e.target.value)}
                 required
               />
-              <button className="rounded-lg bg-[#2F6F5E] px-4 py-2 text-sm text-white">Verify</button>
+              <button className="h-10 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#991B1B]">Verify</button>
             </form>
           </div>
         )}
       </div>
 
       <form onSubmit={changePassword} className={card}>
-        <h2 className="font-semibold">Change password</h2>
-        <label className="block text-sm">Current password
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
+          <KeyRound className="h-4 w-4 text-[#DC2626]" />
+          <span>Change password</span>
+        </h2>
+        <label className="block text-sm font-medium text-[#171717]">Current password
           <input type="password" className={box} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
         </label>
-        <label className="block text-sm">New password (8 or more characters)
+        <label className="block text-sm font-medium text-[#171717]">New password (8 or more characters)
           <input type="password" className={box} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} maxLength={72} />
         </label>
-        <button className="rounded-lg border border-[#2F6F5E] px-4 py-2 text-sm font-medium text-[#2F6F5E]">
+        <button className="h-10 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50">
           Update password
         </button>
       </form>
 
       <div className={card}>
-        <h2 className="font-semibold">Export my data</h2>
-        <p className="text-xs text-[#5F625B]">Download a JSON copy of your profile, ideas, scores, and sources.</p>
-        <button type="button" onClick={exportData} className="rounded-lg border border-[#2F6F5E] px-4 py-2 text-sm font-medium text-[#2F6F5E]">
-          Download JSON export
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
+          <Download className="h-4 w-4 text-[#DC2626]" />
+          <span>Export my data</span>
+        </h2>
+        <p className="text-xs text-[#737373]">Download a JSON copy of your profile, ideas, scores, and sources.</p>
+        <button type="button" onClick={exportData} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50">
+          <Download className="h-4 w-4" />
+          <span>Download JSON export</span>
         </button>
       </div>
 
-      <form onSubmit={deleteAccount} className="rounded-xl border border-[#C0463A] bg-[#F4E2DF] p-5 space-y-3">
-        <h2 className="font-semibold text-[#C0463A]">Delete my account</h2>
-        <p className="text-xs text-[#1B1D1A]">
+      <form onSubmit={deleteAccount} className="space-y-3 rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 text-base font-bold text-[#991B1B]">
+          <Trash2 className="h-4 w-4 text-[#DC2626]" />
+          <span>Delete my account</span>
+        </h2>
+        <p className="text-xs text-[#525252]">
           This permanently removes your account, saved ideas, assessments, and test data.
         </p>
         <input
           type="password"
           placeholder="Confirm with your password"
-          className="w-full rounded-lg border border-[#CFCDC2] bg-white p-2 text-sm"
+          className="h-10 w-full rounded-lg border border-[#FECACA] bg-white px-3 text-sm text-[#171717] focus:border-[#DC2626]"
           value={deletePassword}
           onChange={(e) => setDeletePassword(e.target.value)}
           required
         />
-        <button className="rounded-lg bg-[#C0463A] px-4 py-2 text-sm font-medium text-white">
+        <button className="h-10 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B]">
           Delete account permanently
         </button>
       </form>

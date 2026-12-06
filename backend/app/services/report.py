@@ -37,7 +37,7 @@ def _pdf_escape(text: str) -> str:
 def render_summary_pdf(summary: dict) -> bytes:
     """Render a clean multi-page PDF 1.4 summary report without native OS libs."""
     lines: list[tuple[str, bool]] = []
-    lines.append((f"Idea Evaluator Report: {summary['idea_title']}", True))
+    lines.append((f"EvaRisk Report: {summary['idea_title']}", True))
     lines.append((f"Generated: {summary['generated_at'][:10]} | Rule version: {summary['rule_version']}", False))
     lines.append(("", False))
 
@@ -352,13 +352,23 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
         + [f.message for f in ev_res.flags]
     )
 
+    loc_txt = (
+        ""
+        if (idea.city or "").strip() and (idea.city or "").strip().lower() in (idea.who_for or "").lower()
+        else (
+            " sold online anywhere"
+            if str(idea.reach or "").strip().lower() == "online anywhere"
+            else f" in {idea.city or 'your city'}"
+        )
+    )
+    prob_clean = (idea.problem or "customer need").strip().rstrip(".")
     sections = [
         {
             "key": "idea",
             "title": "1. The idea",
             "body": (
-                f"{idea.idea_text or idea.title} For {idea.who_for or 'target customers'} "
-                f"in {idea.city or 'your city'}. Problem solved: {idea.problem or 'customer need'}."
+                f"{idea.idea_text or idea.title} For {idea.who_for or 'target customers'}"
+                f"{loc_txt}. Problem solved: {prob_clean}."
             ),
             "source_label": "Source 1",
         },
@@ -389,7 +399,7 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
             "body": (
                 f"Planned price ₹{format_inr(latest_pricing.final_price if latest_pricing else 250)} "
                 f"(profit/unit ₹{format_inr(pricing_res.profit_per_unit)}). "
-                f"Differentiators: {', '.join(promises) if promises else 'none chosen in Step 3b yet'}."
+                f"Differentiators: {', '.join(promises) if promises else 'none chosen in Step 4 yet'}."
             ),
             "source_label": "Source 4",
         },
@@ -398,7 +408,11 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
             "title": "5. Test results",
             "body": (
                 f"Evidence score is {ev_res.evidence_score} ({ev_res.band}, {ev_res.confidence} confidence). "
-                + "; ".join(f"{s.test_type}: {s.summary}" for s in ev_res.statuses if s.has_results)
+                + "; ".join(
+                    f"{ {'interviews': 'Interviews', 'survey': 'Survey', 'waitlist': 'Waitlist', 'price_test': 'Price test'}.get(s.test_type, s.test_type) }: {s.summary}"
+                    for s in ev_res.statuses
+                    if s.has_results
+                )
                 if ev_res.has_results
                 else "No real-world test results recorded yet. Success rate uses 80% of the potential score."
             ),
@@ -451,26 +465,72 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
         prev_summary = db.scalars(
             select(FinalSummary).where(FinalSummary.idea_id == idea.id).order_by(FinalSummary.id.desc())
         ).first()
-        if prev_summary and prev_summary.share_token:
-            share_token = prev_summary.share_token
-            prev_summary.share_token = None
-            db.flush()
-        else:
-            share_token = secrets.token_urlsafe(12)
+        changed = (
+            prev_summary is None
+            or prev_summary.success_rate != success_rate
+            or prev_summary.cost_to_start != cost_to_start
+            or prev_summary.cash_needed != pricing_res.cash_needed
+            or prev_summary.first_profit_month != pricing_res.first_profit_month
+            or prev_summary.payback_month != pricing_res.payback_month
+            or prev_summary.confidence != confidence
+        )
+        if changed:
+            if prev_summary and prev_summary.share_token:
+                share_token = prev_summary.share_token
+                prev_summary.share_token = None
+                db.flush()
+            else:
+                share_token = secrets.token_urlsafe(12)
 
-        db.add(FinalSummary(
-            idea_id=idea.id,
-            success_rate=success_rate,
-            cost_to_start=cost_to_start,
-            cash_needed=pricing_res.cash_needed,
-            first_profit_month=pricing_res.first_profit_month,
-            payback_month=pricing_res.payback_month,
-            confidence=confidence,
-            share_token=share_token,
-        ))
-        idea.current_step = 6
+            db.add(FinalSummary(
+                idea_id=idea.id,
+                success_rate=success_rate,
+                cost_to_start=cost_to_start,
+                cash_needed=pricing_res.cash_needed,
+                first_profit_month=pricing_res.first_profit_month,
+                payback_month=pricing_res.payback_month,
+                confidence=confidence,
+                share_token=share_token,
+            ))
+        else:
+            share_token = prev_summary.share_token
+        idea.current_step = 7
         idea.status = "finished"
         db.commit()
+
+    # Build chronological iteration history (Step 2 assessments + Step 6 final summaries)
+    all_assess = db.scalars(
+        select(Assessment).where(Assessment.idea_id == idea.id).order_by(Assessment.id.asc())
+    ).all()
+    all_sums = db.scalars(
+        select(FinalSummary).where(FinalSummary.idea_id == idea.id).order_by(FinalSummary.id.asc())
+    ).all()
+    history_entries = []
+    prev_pot = None
+    for a in all_assess:
+        history_entries.append({
+            "kind": "potential",
+            "label": f"Step 2 Potential ({a.band})",
+            "score": a.total_score,
+            "delta": (a.total_score - prev_pot) if prev_pot is not None else None,
+            "confidence": a.confidence,
+            "detail": f"Rule: {a.rule_version}",
+            "created_at": a.created_at.isoformat(),
+        })
+        prev_pot = a.total_score
+    prev_sr = None
+    for fs in all_sums:
+        history_entries.append({
+            "kind": "summary",
+            "label": "Step 6 Success Rate",
+            "score": fs.success_rate,
+            "delta": (fs.success_rate - prev_sr) if prev_sr is not None else None,
+            "confidence": fs.confidence,
+            "detail": f"Cost ₹{format_inr(fs.cost_to_start)}",
+            "created_at": fs.created_at.isoformat(),
+        })
+        prev_sr = fs.success_rate
+    history_entries.sort(key=lambda x: x["created_at"], reverse=True)
 
     return {
         "idea_id": idea.id,
@@ -508,4 +568,5 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
             }
             for s in raw_sources
         ],
+        "score_history": history_entries,
     }

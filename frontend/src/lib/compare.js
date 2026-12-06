@@ -64,7 +64,73 @@ export function medianPrice(prices) {
   return valid.length % 2 ? Math.round(valid[m] * 100) / 100 : Math.round(((valid[m - 1] + valid[m]) / 2) * 100) / 100;
 }
 
-export function compareCompetitors(competitors, offer) {
+export const CATEGORY_CRITERIA = {
+  "Food and grocery": {
+    quality: { label: "Freshness / quality", level_3: "Harvested today", level_2: "Within 2 days", level_1: "3 or more days" },
+    speed: { label: "Delivery", level_3: "On demand", level_2: "Fixed weekly slot", level_1: "None" },
+    local: { label: "Local sourcing", yes_label: "Yes", no_label: "No" },
+  },
+  "App or software": {
+    quality: { label: "Features & reliability", level_3: "Full automation & UX", level_2: "Core workflow covered", level_1: "Basic / manual" },
+    speed: { label: "Setup & support speed", level_3: "Instant self-serve", level_2: "Guided (1–2 days)", level_1: "Slow / offline setup" },
+    local: { label: "India / local workflow fit", yes_label: "Yes", no_label: "No" },
+  },
+  "Education": {
+    quality: { label: "Learning & practice depth", level_3: "Live practice + feedback", level_2: "Interactive lessons", level_1: "Pre-recorded only" },
+    speed: { label: "Session access", level_3: "Daily / on-demand", level_2: "Fixed batch schedule", level_1: "Waitlist / rigid" },
+    local: { label: "Regional / local context", yes_label: "Yes", no_label: "No" },
+  },
+  "Services": {
+    quality: { label: "Service quality & care", level_3: "Verified pro + checklist", level_2: "Standard service", level_1: "Basic / inconsistent" },
+    speed: { label: "Response & visit speed", level_3: "Same-day / doorstep", level_2: "Scheduled slot", level_1: "Drop-off / slow" },
+    local: { label: "Dedicated local team", yes_label: "Yes", no_label: "No" },
+  },
+  "Retail and shops": {
+    quality: { label: "Product quality", level_3: "Premium / clean ingredients", level_2: "Standard quality", level_1: "Basic budget" },
+    speed: { label: "Shipping & availability", level_3: "Same / next-day delivery", level_2: "3–5 day shipping", level_1: "Pickup only" },
+    local: { label: "Local / Indian-made", yes_label: "Yes", no_label: "No" },
+  },
+  "Health and wellness": {
+    quality: { label: "Coaching & program depth", level_3: "Personalized + certified", level_2: "Guided group plan", level_1: "Generic self-serve" },
+    speed: { label: "Schedule flexibility", level_3: "Anytime / daily slots", level_2: "Fixed weekly slots", level_1: "Limited hours" },
+    local: { label: "In-person / local support", yes_label: "Yes", no_label: "No" },
+  },
+  "Travel and tourism": {
+    quality: { label: "Trip & guide experience", level_3: "Curated + local host", level_2: "Standard package", level_1: "Basic transport only" },
+    speed: { label: "Booking & flexibility", level_3: "Instant / flexible dates", level_2: "Fixed weekend departures", level_1: "Manual / rigid" },
+    local: { label: "Authentic local hosts", yes_label: "Yes", no_label: "No" },
+  },
+  "Fashion and clothing": {
+    quality: { label: "Fabric & craft quality", level_3: "Custom fit / artisan craft", level_2: "Good ready-made", level_1: "Mass-market basic" },
+    speed: { label: "Delivery / tailoring speed", level_3: "Fast dispatch / custom", level_2: "1-week turnaround", level_1: "Slow / pickup only" },
+    local: { label: "Local artisans & sourcing", yes_label: "Yes", no_label: "No" },
+  },
+  "Other": {
+    quality: { label: "Product / service quality", level_3: "High / standout quality", level_2: "Standard quality", level_1: "Basic" },
+    speed: { label: "Delivery / access speed", level_3: "Fast / on demand", level_2: "Scheduled", level_1: "Slow / none" },
+    local: { label: "Local fit & support", yes_label: "Yes", no_label: "No" },
+  },
+};
+
+export function resolveCriteria(businessType, aiCriteria = null) {
+  const base = CATEGORY_CRITERIA[businessType] || CATEGORY_CRITERIA["Food and grocery"];
+  const q = aiCriteria?.quality || base.quality;
+  const s = aiCriteria?.speed || base.speed;
+  const l = aiCriteria?.local || base.local;
+  return {
+    qualityLabel: q.label,
+    speedLabel: s.label,
+    localLabel: l.label,
+    freshnessOptions: [["", "Not sure"], ["3", q.level_3], ["2", q.level_2], ["1", q.level_1]],
+    deliveryOptions: [["", "Not sure"], ["3", s.level_3], ["2", s.level_2], ["1", s.level_1]],
+    localOptions: [["", "Not sure"], ["true", l.yes_label || "Yes"], ["false", l.no_label || "No"]],
+    freshMap: { 1: q.level_1, 2: q.level_2, 3: q.level_3 },
+    delivMap: { 1: s.level_1, 2: s.level_2, 3: s.level_3 },
+    boolMap: { yes: l.yes_label || "Yes", no: l.no_label || "No" },
+  };
+}
+
+export function compareCompetitors(competitors, offer, criteria = null) {
   const active = competitors.filter((c) => !isBlankCompetitor(c));
   const ignoredBlankRows = competitors.length - active.length;
 
@@ -77,6 +143,8 @@ export function compareCompetitors(competitors, offer) {
     .map((b) => (b ? 1 : 0));
 
   const ownPrice = toNum(offer.price);
+  const ownPriceMax = toNum(offer.price_max);
+  const hasRange = ownPrice !== null && ownPriceMax !== null && ownPriceMax > ownPrice;
   const ownFresh = toInt(offer.freshness_level);
   const ownDeliv = toInt(offer.delivery_level);
   const ownLocalBool = toBool(offer.local_sourcing);
@@ -86,8 +154,14 @@ export function compareCompetitors(competitors, offer) {
   if (ownPrice !== null && compPrices.length > 0) {
     const minP = Math.min(...compPrices);
     const maxP = Math.max(...compPrices);
-    priceStatus = ownPrice < minP ? "win" : ownPrice <= maxP ? "equal" : "loss";
+    if (hasRange) {
+      priceStatus = ownPriceMax < minP ? "win" : ownPrice <= maxP ? "equal" : "loss";
+    } else {
+      priceStatus = ownPrice < minP ? "win" : ownPrice <= maxP ? "equal" : "loss";
+    }
   }
+
+  const ownPriceDisplay = hasRange ? `${fmtPrice(ownPrice)}–${fmtPrice(ownPriceMax)}` : fmtPrice(ownPrice);
 
   const priceRangeStr =
     compPrices.length === 0
@@ -103,37 +177,38 @@ export function compareCompetitors(competitors, offer) {
   const avgStr = (arr) =>
     arr.length === 0 ? "Not filled" : `Avg ${(arr.reduce((s, x) => s + x, 0) / arr.length).toFixed(1)}/3`;
 
+  const cCrit = criteria || resolveCriteria("Food and grocery");
   const points = [
     {
       key: "price",
       label: "Price",
       status: priceStatus,
-      own_display: fmtPrice(ownPrice),
+      own_display: ownPriceDisplay,
       competitor_display: priceRangeStr,
     },
     {
       key: "freshness",
-      label: "Freshness / quality",
+      label: cCrit.qualityLabel,
       status: freshStatus,
-      own_display: FRESH_LABEL[ownFresh] || "Not filled",
+      own_display: cCrit.freshMap[ownFresh] || FRESH_LABEL[ownFresh] || "Not filled",
       competitor_display: avgStr(compFresh),
     },
     {
       key: "delivery",
-      label: "Delivery",
+      label: cCrit.speedLabel,
       status: delivStatus,
-      own_display: DELIV_LABEL[ownDeliv] || "Not filled",
+      own_display: cCrit.delivMap[ownDeliv] || DELIV_LABEL[ownDeliv] || "Not filled",
       competitor_display: avgStr(compDeliv),
     },
     {
       key: "local",
-      label: "Local sourcing",
+      label: cCrit.localLabel,
       status: localStatus,
-      own_display: ownLocalBool === null ? "Not filled" : ownLocalBool ? "Yes" : "No",
+      own_display: ownLocalBool === null ? "Not filled" : ownLocalBool ? cCrit.boolMap.yes : cCrit.boolMap.no,
       competitor_display:
         compLocal.length === 0
           ? "Not filled"
-          : `${compLocal.reduce((s, x) => s + x, 0)} of ${compLocal.length} local`,
+          : `${compLocal.reduce((s, x) => s + x, 0)} of ${compLocal.length} yes`,
     },
   ];
 
@@ -150,7 +225,8 @@ export function compareCompetitors(competitors, offer) {
           : "Hard to compete";
 
   const flags = [];
-  if (ownPrice !== null && compPrices.length > 0 && ownPrice < 0.7 * Math.min(...compPrices)) {
+  const repPrice = hasRange ? (ownPrice + ownPriceMax) / 2 : ownPrice;
+  if (repPrice !== null && compPrices.length > 0 && repPrice < 0.7 * Math.min(...compPrices)) {
     flags.push({
       code: "PRICE_BELOW_CHEAPEST_30",
       message: "Price is more than 30% below the cheapest competitor.",

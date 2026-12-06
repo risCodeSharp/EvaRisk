@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: evarisk-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://localhost:5173
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.pages\.dev
+      - key: UPLOAD_DIR
+        value: /tmp/uploads

@@ -16,7 +16,7 @@ const EMPTY = Object.fromEntries(FIELDS.map((f) => [f, ""]));
 const MAX_FILE = 5 * 1024 * 1024;
 const box = "mt-1 w-full rounded-lg border border-[#CFCDC2] p-2";
 const card = "rounded-xl border border-[#E3E1D8] bg-white p-4";
-const CLARITY_COLOR = { Vague: "#C0463A", Okay: "#B7791F", Clear: "#2F6F5E" };
+const CLARITY_COLOR = { Vague: "#C0463A", Okay: "#B7791F", Clear: "#B44A3C" };
 
 function Chips({ options, value, onPick }) {
   return (
@@ -25,7 +25,7 @@ function Chips({ options, value, onPick }) {
         <button key={o} type="button" onClick={() => onPick(o)}
           className={`rounded-[20px] border px-3 py-1.5 text-sm ${
             value === o
-              ? "border-[#2F6F5E] bg-[#2F6F5E] text-white"
+              ? "border-[#B44A3C] bg-[#B44A3C] text-white"
               : "border-[#CFCDC2] bg-white"}`}>
           {o}
         </button>
@@ -210,7 +210,7 @@ export default function Idea() {
           <p className="mb-2 text-sm">What kind of business is it?</p>
           <Chips options={BUSINESS_TYPES} value={form.business_type} onPick={pickType} />
           <button type="button" onClick={useExample} disabled={!form.business_type}
-            className="mt-2 text-sm text-[#2F6F5E] underline disabled:text-gray-400 disabled:no-underline">
+            className="mt-2 text-sm text-[#B44A3C] underline disabled:text-gray-400 disabled:no-underline">
             {form.business_type ? "Use an example" : "Choose a type to use an example"}
           </button>
         </div>
@@ -233,7 +233,7 @@ export default function Idea() {
 
         <label className="block text-sm">Who is it for? *
           <input className={box} value={form.who_for} onChange={set("who_for")}
-            placeholder="e.g. working families in apartments" />
+            placeholder="e.g. clinic owners, college students, busy families" />
         </label>
         <label className="block text-sm">What problem does it solve? *
           <textarea className={box} rows={2} value={form.problem} onChange={set("problem")} />
@@ -295,20 +295,20 @@ export default function Idea() {
 
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={save} disabled={busy}
-            className="rounded-lg border border-[#2F6F5E] px-4 py-2 font-medium text-[#2F6F5E] disabled:opacity-50">
+            className="rounded-lg border border-[#B44A3C] px-4 py-2 font-medium text-[#B44A3C] disabled:opacity-50">
             {busy ? "Saving..." : "Save"}
           </button>
           <button onClick={saveDraft} className="rounded-lg border border-[#CFCDC2] px-4 py-2">Save draft</button>
           <button onClick={restoreDraft} disabled={!draftAt}
             className="rounded-lg border border-[#CFCDC2] px-4 py-2 disabled:text-gray-400">Restore saved draft</button>
           <button onClick={clearForm} className="rounded-lg border border-[#CFCDC2] px-4 py-2">Clear form</button>
-          <span className="text-sm text-[#2F6F5E]">{msg}</span>
+          <span className="text-sm text-[#B44A3C]">{msg}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 border-t border-[#E3E1D8] pt-4">
           <button onClick={() => nav("/ideas")} className="rounded-lg border border-[#CFCDC2] px-4 py-2">Back to ideas</button>
           <button onClick={next} disabled={!allFilled || busy}
-            className="rounded-lg bg-[#2F6F5E] px-5 py-2 font-medium text-white disabled:bg-gray-300 disabled:text-gray-500">
+            className="rounded-lg bg-[#B44A3C] px-5 py-2 font-medium text-white disabled:bg-gray-300 disabled:text-gray-500">
             {t.next}
           </button>
           {!allFilled && <span className="text-sm text-[#5F625B]">Fill the {REQUIRED.length} required details to continue.</span>}
@@ -332,12 +332,12 @@ export default function Idea() {
             <span>Required details</span><span>{filled} of {REQUIRED.length}</span>
           </div>
           <div className="h-2 rounded-full bg-[#E3E1D8]">
-            <div className="h-2 rounded-full bg-[#2F6F5E] transition-all"
+            <div className="h-2 rounded-full bg-[#B44A3C] transition-all"
               style={{ width: `${(filled / REQUIRED.length) * 100}%` }} />
           </div>
           <ul className="mt-3 space-y-1 text-sm">
             {status.map((s) => (
-              <li key={s.key} className={s.ok ? "text-[#2F6F5E]" : "text-[#5F625B]"}>
+              <li key={s.key} className={s.ok ? "text-[#B44A3C]" : "text-[#5F625B]"}>
                 {s.ok ? "✓" : "○"} {s.label}
               </li>
             ))}
@@ -352,7 +352,7 @@ export default function Idea() {
           {form.idea_text.trim() === "" ? (
             <p className="text-sm text-[#5F625B]">Type your idea and we will check how clear it is.</p>
           ) : hints.missing.length === 0 ? (
-            <p className="text-sm text-[#2F6F5E]">Your idea covers who, money, how often and detail.</p>
+            <p className="text-sm text-[#B44A3C]">Your idea covers who, money, how often and detail.</p>
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-sm text-[#5F625B]">
               {hints.missing.map((m) => <li key={m.key}>{m.hint}</li>)}

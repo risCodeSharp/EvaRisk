@@ -37,3 +37,23 @@ def test_price_below_cost_gives_zero_margin_and_flag():
     r = score_potential(PotentialInput(price=100, cost_per_unit=120))
     assert r.dimensions["margin"] == 0
     assert any(f.code == "PRICE_BELOW_COST" for f in r.flags)
+
+
+def test_lean_digital_high_margin_calibrated_fairly():
+    r = score_potential(
+        PotentialInput(
+            price=499,
+            cost_per_unit=95,
+            budget=80_000,
+            customers_per_month=300,
+            buy_share=14,
+            competition="many",
+            proof="prototype",
+            is_lean_digital=True,
+        ),
+        market_price=1099.5,
+    )
+    assert r.total_score >= 75
+    assert r.band == "Strong"
+    assert r.dimensions["affordability"] == 90
+    assert r.flags == []

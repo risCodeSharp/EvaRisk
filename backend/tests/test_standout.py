@@ -131,6 +131,7 @@ def test_standout_endpoints_ordering_filtering_and_handoff(client):
     assert body["new_score"] == 78
     assert body["uniqueness"] == 53
     assert body["one_time_cost"] == 6500
+    assert client.get(f"/api/ideas/{i}", headers=h).json()["current_step"] == 4
     assert body["step4_startup_items"] == [
         {"item": "Harvest-to-door promise", "amount": 5000, "source": "Stand out"},
         {"item": "Local festival flyer", "amount": 1500, "source": "Stand out"},
@@ -152,4 +153,141 @@ def test_standout_auth_isolation_and_delete(client):
     assert client.get(f"/api/ideas/{i}/standout/suggestions", headers=h2).status_code == 404
     assert client.get(f"/api/ideas/{i}/standout/result", headers=h2).status_code == 404
     assert client.put(f"/api/ideas/{i}/standout/plan", headers=h2, json={}).status_code == 404
+    assert client.post(f"/api/ideas/{i}/standout/ai-suggest", headers=h2).status_code == 404
+    assert client.post(f"/api/ideas/{i}/standout/ai-judge", headers=h2, json={}).status_code == 404
     assert client.delete(f"/api/ideas/{i}", headers=h1).status_code == 204
+
+
+def test_standout_ml_tfidf_judge_ai_suggest_and_monthly_cascade(client, monkeypatch):
+    import json
+    from app import config
+    from app.services import gemini_ranges
+
+    h = signup(client)
+    i = new_idea(client, h)
+
+    # Save Step 3 competitor with features
+    client.put(
+        f"/api/ideas/{i}/competitors",
+        headers=h,
+        json={
+            "competitors": [
+                {
+                    "name": "Cambly",
+                    "price": 1999,
+                    "features": ["24/7 native English tutors", "Recorded video lessons"],
+                }
+            ],
+            "offer": {"price": 499},
+        },
+    )
+
+    # Custom proposed feature with monthly cost cascades to Step 5 Pricing
+    put_res = client.put(
+        f"/api/ideas/{i}/standout/plan",
+        headers=h,
+        json={
+            "library_items": [],
+            "custom_items": [{"name": "AI pronunciation drill club", "one_time_cost": 4000, "monthly_cost": 2500}],
+        },
+    )
+    assert put_res.status_code == 200
+    assert put_res.json()["step4_monthly_cost"] == 2500
+    assert client.get(f"/api/ideas/{i}/pricing", headers=h).json()["step3b_monthly_cost"] == 2500
+
+    # ML TF-IDF overlap judge runs cleanly even when GEMINI_API_KEY is missing
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    ml_only = client.post(
+        f"/api/ideas/{i}/standout/ai-judge",
+        headers=h,
+        json={
+            "current_score": 74,
+            "new_score": 74,
+            "uniqueness": 35,
+            "one_time_cost": 4000,
+            "monthly_cost": 2500,
+            "items": [
+                {"title": "24/7 native English tutors", "one_time_cost": 0, "monthly_cost": 0, "is_custom": True},
+                {"title": "Hinglish campus interview drills", "one_time_cost": 4000, "monthly_cost": 2500, "is_custom": True},
+            ],
+        },
+    )
+    assert ml_only.status_code == 200
+    body = ml_only.json()
+    assert body["ai_available"] is False
+    assert body["competitor_features_analyzed"] == 2
+    assert body["ml_items"][0]["max_overlap_pct"] >= 60
+    assert body["ml_items"][1]["max_overlap_pct"] < 25
+
+    # Mock Gemini AI for ai-suggest and ai-judge
+    class FakeResp:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps(self.payload)}]}}]}
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        p = json["contents"][0]["parts"][0]["text"]
+        if "Suggest 4 practical, distinct product/service features" in p:
+            return FakeResp({
+                "suggestions": [
+                    {
+                        "title": "Hinglish peer debate clubs",
+                        "goal": "Quality",
+                        "what_to_do": "Run daily 15-min moderated student groups",
+                        "why_text": "Builds speaking confidence without tutor cost",
+                        "one_time_cost": 3000,
+                        "monthly_cost": 1500,
+                        "hard_to_copy": True,
+                    }
+                ]
+            })
+        return FakeResp({
+            "ai_verdict": "Realistic differentiation",
+            "realism_score": 82,
+            "estimate_critique": "Costs are reasonable if peer clubs stay community-moderated.",
+            "item_judgments": [
+                {
+                    "title": "Hinglish campus interview drills",
+                    "verdict": "Strong edge",
+                    "reason": "Direct fit for Tier-2 freshers.",
+                    "suggested_one_time_cost": 5000,
+                    "suggested_monthly_cost": 2000,
+                }
+            ],
+            "next_actions": ["Run a 20-student pilot before Step 5 pricing."],
+        })
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", fake_post)
+
+    sug = client.post(f"/api/ideas/{i}/standout/ai-suggest", headers=h).json()
+    assert sug["available"] is True
+    assert sug["suggestions"][0]["title"] == "Hinglish peer debate clubs"
+
+    judged = client.post(
+        f"/api/ideas/{i}/standout/ai-judge",
+        headers=h,
+        json={"current_score": 74, "new_score": 78, "uniqueness": 55, "items": [{"title": "Hinglish campus interview drills", "one_time_cost": 4000, "monthly_cost": 2500}]},
+    ).json()
+    assert judged["ai_available"] is True
+    assert judged["ai_verdict"] == "Realistic differentiation"
+    assert judged["realism_score"] == 82
+
+
+def test_education_idea_gets_category_checklist_not_farming(client):
+    h = signup(client, "ed@example.com")
+    i = client.post(
+        "/api/ideas",
+        headers=h,
+        json={"title": "SpeakSkill", "business_type": "Education"},
+    ).json()["id"]
+    sugs = client.get(f"/api/ideas/{i}/standout/suggestions", headers=h).json()
+    titles = [s["title"] for s in sugs]
+    assert len(titles) >= 4
+    assert all("harvest" not in t.lower() and "farm" not in t.lower() for t in titles)
+    assert any("trial" in t.lower() or "cohort" in t.lower() or "hinglish" in t.lower() for t in titles)

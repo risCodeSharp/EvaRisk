@@ -4,7 +4,7 @@ export { formatInr };
 
 export const QUALITY_OPTIONS = [
   { key: "budget", label: "Budget", desc: "Lower cost and lower price", price: 200, cost: 130 },
-  { key: "standard", label: "Fresh daily (Standard)", desc: "Balanced quality and margin", price: 250, cost: 150 },
+  { key: "standard", label: "Standard", desc: "Balanced quality and margin", price: 250, cost: 150 },
   { key: "premium", label: "Premium", desc: "Higher quality, higher price", price: 320, cost: 200 },
 ];
 
@@ -93,4 +93,29 @@ export function calculatePricing(finalPrice, costPerUnit, fixedMonthlyCost, mont
     cashNeeded,
     timeline,
   };
+}
+
+export function calculateSensitivity(finalPrice, costPerUnit, fixedMonthlyCost, monthlyGrowth, startupTotal) {
+  const fixed = Math.max(0, Number(fixedMonthlyCost) || 0);
+  const growth = Math.max(0, Number(monthlyGrowth) || 0);
+  const scenarios = [
+    ["best", "Best case", "+25% growth, -10% fixed cost", growth * 1.25, fixed * 0.9],
+    ["realistic", "Realistic (yours)", "Your current numbers", growth, fixed],
+    ["slow_growth", "50% lower growth", "Customer growth halved", Math.max(0.1, growth * 0.5), fixed],
+    ["higher_cost", "20% higher fixed cost", "Fixed monthly cost +20%", growth, fixed * 1.2],
+    ["worst", "Worst case", "-50% growth & +20% fixed cost", Math.max(0.1, growth * 0.5), fixed * 1.2],
+  ];
+  return scenarios.map(([key, label, note, gVal, fVal]) => {
+    const r = calculatePricing(finalPrice, costPerUnit, fVal, gVal, startupTotal);
+    return {
+      key,
+      label,
+      note,
+      impossible: r.impossible,
+      breakEvenUnits: r.breakEvenUnits,
+      firstProfitMonth: r.firstProfitMonth,
+      paybackMonth: r.paybackMonth,
+      cashNeeded: r.cashNeeded,
+    };
+  });
 }

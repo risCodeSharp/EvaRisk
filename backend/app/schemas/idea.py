@@ -16,7 +16,7 @@ CHOICES = {
     "budget_band": ["Under 50,000", "50,000 to 5 lakh", "5 to 25 lakh", "Above 25 lakh"],
     "hours_band": ["Under 10", "10 to 20", "20 to 40", "Full time"],
     "stage": ["Just an idea", "Planning", "Already selling"],
-    "report_language": ["English", "Hindi", "Marathi"],
+    "report_language": ["English"],
 }
 
 

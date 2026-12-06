@@ -86,7 +86,7 @@ def test_summary_sources_pdf_and_public_share(client):
     assert "estimate" in body["disclaimer"].lower()
 
     idea = client.get(f"/api/ideas/{i}", headers=h).json()
-    assert idea["current_step"] == 6
+    assert idea["current_step"] == 7
     assert idea["status"] == "finished"
 
     sources = client.get(f"/api/ideas/{i}/sources", headers=h)
@@ -102,6 +102,48 @@ def test_summary_sources_pdf_and_public_share(client):
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF-1.4")
     assert pdf.content.rstrip().endswith(b"%%EOF")
+
+
+def test_assessment_and_summary_iteration_history(client):
+    h = signup(client, "hist@example.com")
+    i = client.post("/api/ideas", headers=h, json={"title": "History Idea"}).json()["id"]
+
+    client.post(f"/api/ideas/{i}/assess", headers=h, json=VERY_CHEAP_STEP2)
+    client.post(f"/api/ideas/{i}/assess", headers=h, json=REALISTIC_STEP2)
+
+    hist = client.get(f"/api/ideas/{i}/assess/history", headers=h).json()
+    assert len(hist) == 2
+    assert hist[0]["total_score"] == 76
+    assert hist[0]["delta"] > 0
+    assert hist[1]["delta"] is None
+
+    s1 = client.get(f"/api/ideas/{i}/summary", headers=h).json()
+    assert len(s1["score_history"]) == 3  # 2 potential + 1 summary
+
+    # Calling summary again without changes does not duplicate summary history
+    s2 = client.get(f"/api/ideas/{i}/summary", headers=h).json()
+    assert len(s2["score_history"]) == 3
+
+    # Adding tests changes success rate and adds a new summary history entry
+    client.post(
+        f"/api/ideas/{i}/tests",
+        headers=h,
+        json={
+            "test_types": ["interviews", "survey", "waitlist", "price_test"],
+            "interviews_people": 10,
+            "interviews_yes": 8,
+            "survey_answers": 34,
+            "survey_would_pay": 16,
+            "waitlist_signups": 9,
+            "waitlist_target": 20,
+            "price_test_accepted_percent": 47,
+        },
+    )
+    s3 = client.get(f"/api/ideas/{i}/summary", headers=h).json()
+    sum_entries = [e for e in s3["score_history"] if e["kind"] == "summary"]
+    assert len(sum_entries) == 2
+    assert sum_entries[0]["score"] == 78
+    assert sum_entries[0]["delta"] == 78 - 61
 
 
 def test_dashboard_extras_duplicate_and_compare_two_ideas(client):

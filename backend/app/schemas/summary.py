@@ -33,6 +33,16 @@ class SourceItemOut(BaseModel):
     used_for: str
 
 
+class HistoryEntryOut(BaseModel):
+    kind: str  # potential | summary
+    label: str
+    score: int
+    delta: Optional[int] = None
+    confidence: str
+    detail: str
+    created_at: str
+
+
 class FinalSummaryOut(BaseModel):
     idea_id: int
     idea_title: str
@@ -44,6 +54,7 @@ class FinalSummaryOut(BaseModel):
     headline: HeadlineOut
     sections: list[SummarySectionOut]
     sources: list[SourceItemOut]
+    score_history: list[HistoryEntryOut] = []
 
 
 class CompareAreaOut(BaseModel):

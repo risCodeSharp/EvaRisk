@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from math import floor
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.standout import ImprovementIdea
@@ -154,6 +154,54 @@ FOOD_GROCERY_SEED = [
     },
 ]
 
+CATEGORY_STANDOUT_SEEDS = [
+    # App or software
+    {"business_type": "App or software", "goal": "Convenience", "title": "60-second self-serve onboarding", "what_to_do": "Let users connect WhatsApp/data and test live in under a minute", "why_text": "Most SMB software requires slow sales demos before users see value.", "effort": 2, "one_time_cost": 12000, "monthly_cost": 1000, "points": 4, "needs_proof": True, "hard_to_copy": False},
+    {"business_type": "App or software", "goal": "Quality", "title": "WhatsApp-first daily alerts", "what_to_do": "Send automated updates and payment links directly inside WhatsApp", "why_text": "Customers and staff open WhatsApp daily without learning another app.", "effort": 2, "one_time_cost": 8000, "monthly_cost": 1500, "points": 4, "needs_proof": False, "hard_to_copy": True},
+    {"business_type": "App or software", "goal": "Price", "title": "No per-seat pricing tier", "what_to_do": "Include whole clinic or team under one flat monthly fee", "why_text": "Removes hesitation when adding receptionists or partners.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "App or software", "goal": "Trust", "title": "Instant data export & uptime SLA", "what_to_do": "One-click CSV/PDF backup plus 99.9% uptime status badge", "why_text": "Reassures small businesses that they never get locked into a new tool.", "effort": 1, "one_time_cost": 3000, "monthly_cost": 500, "points": 3, "needs_proof": True, "hard_to_copy": False},
+    {"business_type": "App or software", "goal": "Growth", "title": "Powered-by referral link", "what_to_do": "Add a subtle 'Book via ...' link on customer notifications", "why_text": "Turns every end-user notification into free word-of-mouth acquisition.", "effort": 1, "one_time_cost": 1000, "monthly_cost": 0, "points": 3, "needs_proof": False, "hard_to_copy": True},
+    # Education
+    {"business_type": "Education", "goal": "Quality", "title": "Live micro-cohort practice rooms", "what_to_do": "Daily 15-minute small-group speaking or problem drills with instant feedback", "why_text": "Active practice outperforms passive video lectures where learners drop out.", "effort": 2, "one_time_cost": 6000, "monthly_cost": 2500, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Education", "goal": "Trust", "title": "Regional & Hinglish bridge support", "what_to_do": "Explain tricky concepts using Hindi/regional examples before English drills", "why_text": "Helps Tier-2 learners overcome hesitation much faster than English-only apps.", "effort": 1, "one_time_cost": 3000, "monthly_cost": 1000, "points": 4, "needs_proof": False, "hard_to_copy": True},
+    {"business_type": "Education", "goal": "Convenience", "title": "Flexible evening & weekend slots", "what_to_do": "Run short 15-minute slots from 7 AM to 10 PM so students never miss", "why_text": "Fixed batch timings clash with college classes and part-time work.", "effort": 2, "one_time_cost": 0, "monthly_cost": 2000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Education", "goal": "Price", "title": "7-day free trial pass", "what_to_do": "Let students try 3 live sessions free before paying monthly", "why_text": "Lowers upfront skepticism around online courses.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Education", "goal": "Growth", "title": "Campus ambassador & referral credit", "what_to_do": "Give 1 free month for every 3 college classmates who join", "why_text": "Peers study together and lower customer acquisition cost inside colleges.", "effort": 1, "one_time_cost": 1500, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": True},
+    # Services (works smoothly for venues, studios, clinics, arenas, and local services)
+    {"business_type": "Services", "goal": "Convenience", "title": "Zero-wait online slot booking", "what_to_do": "Let customers reserve an exact time slot or station in 2 taps on WhatsApp", "why_text": "Eliminates walk-in waiting and queues during peak evening/weekend hours.", "effort": 2, "one_time_cost": 4000, "monthly_cost": 1000, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Services", "goal": "Trust", "title": "Transparent service & quality scorecard", "what_to_do": "Publish clear specs, hygiene/maintenance checks, and upfront pricing with zero hidden fees", "why_text": "Builds immediate trust over informal local operators.", "effort": 1, "one_time_cost": 2000, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Services", "goal": "Quality", "title": "Signature Pro Experience standard", "what_to_do": "Standardize every station/visit with a 12-point setup and quality checklist", "why_text": "Delivers consistently premium quality that justifies above-average pricing.", "effort": 2, "one_time_cost": 8000, "monthly_cost": 1500, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Services", "goal": "Price", "title": "Multi-session prepaid member pass", "what_to_do": "Bundle monthly hours or visits at 20% off walk-in rates", "why_text": "Locks in upfront cash flow and keeps regular buyers coming back.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Services", "goal": "Growth", "title": "Campus, club & local group tie-up", "what_to_do": "Run group bookings, college events, or recurring passes for local communities", "why_text": "Fills off-peak weekday hours and drives low-cost group word of mouth.", "effort": 2, "one_time_cost": 2000, "monthly_cost": 1000, "points": 4, "needs_proof": False, "hard_to_copy": True},
+    # Retail and shops
+    {"business_type": "Retail and shops", "goal": "Quality", "title": "Clean-label & batch quality seal", "what_to_do": "Print ingredient sourcing and batch date clearly on every pack", "why_text": "Builds buyer trust over unbranded or filler-heavy alternatives.", "effort": 2, "one_time_cost": 6000, "monthly_cost": 1000, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Retail and shops", "goal": "Convenience", "title": "Same-day local dispatch + auto-reorder", "what_to_do": "Deliver within 24 hours locally with 1-tap WhatsApp repeat ordering", "why_text": "Makes replenishment effortless once customers finish a pack.", "effort": 2, "one_time_cost": 3000, "monthly_cost": 2000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Retail and shops", "goal": "Price", "title": "Starter trial pack", "what_to_do": "Offer a low-cost ₹99 mini pack so buyers test before buying full size", "why_text": "Overcomes first-time brand hesitation online and in stores.", "effort": 1, "one_time_cost": 4000, "monthly_cost": 1500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Retail and shops", "goal": "Trust", "title": "Free sample-to-refund guarantee", "what_to_do": "Full refund if the product isn't liked within 7 days", "why_text": "Removes buyer risk compared to established retail brands.", "effort": 1, "one_time_cost": 0, "monthly_cost": 2000, "points": 3, "needs_proof": True, "hard_to_copy": False},
+    {"business_type": "Retail and shops", "goal": "Growth", "title": "Boutique & specialty partner shelf", "what_to_do": "Place counter display stands in 10 neighborhood specialty shops", "why_text": "Physical discovery builds credibility alongside D2C orders.", "effort": 2, "one_time_cost": 8000, "monthly_cost": 1500, "points": 4, "needs_proof": False, "hard_to_copy": True},
+    # Health and wellness
+    {"business_type": "Health and wellness", "goal": "Quality", "title": "Personal baseline & progress tracking", "what_to_do": "Record weekly wellness/fitness milestones for every member", "why_text": "Visible progress keeps members renewing month after month.", "effort": 2, "one_time_cost": 4000, "monthly_cost": 1000, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Health and wellness", "goal": "Convenience", "title": "Hybrid offline + online backup", "what_to_do": "Let members join live online whenever they miss an in-person session", "why_text": "Eliminates missed sessions due to rain, traffic, or work travel.", "effort": 1, "one_time_cost": 2000, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Health and wellness", "goal": "Trust", "title": "Certified coach & first-week trial", "what_to_do": "Show verified trainer credentials and offer 3-day paid trial credit", "why_text": "Health buyers want proven safety and coaching credibility first.", "effort": 1, "one_time_cost": 1500, "monthly_cost": 1000, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Health and wellness", "goal": "Growth", "title": "Buddy pass monthly invite", "what_to_do": "Each member can bring 1 friend free every Saturday", "why_text": "People stick to wellness habits with friends, driving warm referrals.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    # Travel and tourism
+    {"business_type": "Travel and tourism", "goal": "Quality", "title": "Verified local host curation", "what_to_do": "Train 5 local hosts on cleanliness, food hygiene, and storytelling", "why_text": "Authentic curated hosts cannot be replicated by generic aggregator listings.", "effort": 2, "one_time_cost": 8000, "monthly_cost": 1500, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Travel and tourism", "goal": "Convenience", "title": "All-inclusive door-to-door itinerary", "what_to_do": "Include pickup, meals, and activities in one single WhatsApp pass", "why_text": "Busy city groups prefer zero planning overhead.", "effort": 2, "one_time_cost": 3000, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Travel and tourism", "goal": "Trust", "title": "Flexible reschedule & transparent safety", "what_to_do": "Free date change up to 48 hours prior plus emergency contact card", "why_text": "Reduces booking hesitation for weekend trips.", "effort": 1, "one_time_cost": 1000, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    # Fashion and clothing
+    {"business_type": "Fashion and clothing", "goal": "Quality", "title": "Custom fit guarantee", "what_to_do": "Include free doorstep/local alteration on first order within 7 days", "why_text": "Fixes sizing returns that hurt online apparel sellers.", "effort": 2, "one_time_cost": 5000, "monthly_cost": 2000, "points": 4, "needs_proof": True, "hard_to_copy": True},
+    {"business_type": "Fashion and clothing", "goal": "Trust", "title": "Artisan & fabric origin tag", "what_to_do": "Include fabric care card + weaver/tailor story in every parcel", "why_text": "Justifies premium pricing over mass-market fast fashion.", "effort": 1, "one_time_cost": 2500, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": True},
+    {"business_type": "Fashion and clothing", "goal": "Convenience", "title": "Try-two-sizes delivery option", "what_to_do": "Deliver two adjacent sizes locally and take one back on the spot", "why_text": "Eliminates sizing anxiety for made-to-order or boutique pieces.", "effort": 2, "one_time_cost": 2000, "monthly_cost": 1500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    # Other
+    {"business_type": "Other", "goal": "Quality", "title": "Signature quality checklist", "what_to_do": "Standardize a documented 5-step quality check for every order", "why_text": "Consistent quality builds repeat buyers in any niche.", "effort": 1, "one_time_cost": 2000, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Other", "goal": "Convenience", "title": "WhatsApp quick-booking & support", "what_to_do": "Let customers book, track, or reorder in 2 WhatsApp taps", "why_text": "Lowers friction without building a complex custom app first.", "effort": 1, "one_time_cost": 3000, "monthly_cost": 500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Other", "goal": "Price", "title": "Starter intro offer", "what_to_do": "Offer a discounted first month or starter bundle for early adopters", "why_text": "Helps win the first 25 paying customers quickly.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1500, "points": 3, "needs_proof": False, "hard_to_copy": False},
+    {"business_type": "Other", "goal": "Trust", "title": "First-order satisfaction promise", "what_to_do": "Refund or redo any first order that misses the promised standard", "why_text": "Removes buyer risk when testing an unfamiliar brand.", "effort": 1, "one_time_cost": 0, "monthly_cost": 1500, "points": 4, "needs_proof": True, "hard_to_copy": False},
+    {"business_type": "Other", "goal": "Growth", "title": "Partner & referral loop", "what_to_do": "Reward existing buyers with credit for each referred paying customer", "why_text": "Lowers marketing spend as satisfied customers spread the word.", "effort": 1, "one_time_cost": 1000, "monthly_cost": 1000, "points": 3, "needs_proof": False, "hard_to_copy": True},
+]
+
+ALL_STANDOUT_SEEDS = FOOD_GROCERY_SEED + CATEGORY_STANDOUT_SEEDS
+
 # Step 3 comparison keys that map to Step 3b goals
 STEP3_POINT_TO_GOAL = {
     "price": "Price",
@@ -213,22 +261,41 @@ def format_inr(amount: float) -> str:
 _SEED_LOCK = threading.Lock()
 
 
+_STALE_SERVICE_TITLES = {
+    "Doorstep 30-min arrival window",
+    "Before/after digital checklist",
+    "Certified standard toolkit",
+    "Multi-visit monthly bundle",
+    "Tech park & society bulk tie-up",
+}
+
+
 def ensure_seeded(db: Session) -> None:
-    """Insert the 10 food-and-grocery library ideas if missing (thread-safe)."""
-    if db.scalar(select(ImprovementIdea.id).limit(1)) is not None:
-        return
+    """Insert built-in standout library ideas per category if missing (thread-safe)."""
     with _SEED_LOCK:
         existing = set(
             db.execute(
                 select(ImprovementIdea.business_type, ImprovementIdea.title)
             ).all()
         )
-        added = False
-        for row in FOOD_GROCERY_SEED:
+        changed = False
+        # Deactivate legacy doorstep-specific Services titles so venue/general services aren't cluttered
+        stale_rows = db.scalars(
+            select(ImprovementIdea).where(
+                ImprovementIdea.business_type == "Services",
+                ImprovementIdea.title.in_(_STALE_SERVICE_TITLES),
+                ImprovementIdea.active == True,  # noqa: E712
+            )
+        ).all()
+        for r in stale_rows:
+            r.active = False
+            changed = True
+
+        for row in ALL_STANDOUT_SEEDS:
             if (row["business_type"], row["title"]) not in existing:
                 db.add(ImprovementIdea(**row))
-                added = True
-        if added:
+                changed = True
+        if changed:
             db.commit()
 
 

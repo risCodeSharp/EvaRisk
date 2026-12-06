@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { UI } from "../components/ui";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -46,44 +47,36 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="mx-auto max-w-md p-6 space-y-4">
-      <h1 className="text-2xl font-semibold">Reset your password</h1>
+    <div className="mx-auto max-w-md space-y-5 px-4 py-12">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[#171717]">Reset your password</h1>
+        <p className="mt-1 text-sm text-[#737373]">Request a reset code and choose a new password.</p>
+      </div>
 
-      <form onSubmit={requestReset} className="space-y-3 rounded-xl border border-[#E3E1D8] bg-white p-5">
-        <label className="block text-sm">Email address
-          <input
-            type="email"
-            className="mt-1 w-full rounded-lg border border-[#CFCDC2] p-2"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+      <form onSubmit={requestReset} className={`${UI.card} space-y-3`}>
+        <label className={UI.label}>
+          Email address
+          <input type="email" className={UI.input} value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
-        <button className="w-full rounded-lg bg-[#2F6F5E] p-2 font-medium text-white">
-          Send reset code
-        </button>
+        <button className={`${UI.btnPrimary} w-full`}>Send reset code</button>
       </form>
 
       {devToken && (
-        <p className="rounded-lg bg-[#F6F5F0] p-3 text-xs">
-          Local demo reset code: <code>{devToken}</code>
+        <p className="rounded-lg border border-[#E5E5E5] bg-white p-3 text-xs text-[#525252]">
+          Local demo reset code: <code className="font-semibold text-[#DC2626]">{devToken}</code>
         </p>
       )}
 
-      <form onSubmit={resetPassword} className="space-y-3 rounded-xl border border-[#E3E1D8] bg-white p-5">
-        <label className="block text-sm">Reset code
-          <input
-            type="text"
-            className="mt-1 w-full rounded-lg border border-[#CFCDC2] p-2"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            required
-          />
+      <form onSubmit={resetPassword} className={`${UI.card} space-y-3`}>
+        <label className={UI.label}>
+          Reset code
+          <input type="text" className={UI.input} value={token} onChange={(e) => setToken(e.target.value)} required />
         </label>
-        <label className="block text-sm">New password (8 or more characters)
+        <label className={UI.label}>
+          New password (8 or more characters)
           <input
             type="password"
-            className="mt-1 w-full rounded-lg border border-[#CFCDC2] p-2"
+            className={UI.input}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
@@ -91,14 +84,18 @@ export default function ForgotPassword() {
             maxLength={72}
           />
         </label>
-        <button className="w-full rounded-lg border border-[#2F6F5E] p-2 font-medium text-[#2F6F5E]">
+        <button className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/40">
           Set new password
         </button>
       </form>
 
-      {error && <p className="text-sm text-[#C0463A]">{error}</p>}
-      {msg && <p className="text-sm text-[#2F6F5E]">{msg}</p>}
-      <p className="text-sm"><Link className="text-[#2F6F5E] underline" to="/login">Back to login</Link></p>
+      {error && <p className="rounded-lg bg-[#FEE2E2] px-3 py-2 text-sm text-[#991B1B]">{error}</p>}
+      {msg && <p className="rounded-lg bg-[#DCFCE7] px-3 py-2 text-sm text-[#15803D]">{msg}</p>}
+      <p className="text-sm">
+        <Link className="font-semibold text-[#DC2626] hover:underline" to="/login">
+          Back to login
+        </Link>
+      </p>
     </div>
   );
 }

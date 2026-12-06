@@ -29,6 +29,8 @@ class PlanLibraryItemIn(BaseModel):
 class PlanCustomItemIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     one_time_cost: float = Field(0, ge=0, le=100_000_000)
+    monthly_cost: float = Field(0, ge=0, le=100_000_000)
+    proven: bool = False
 
     @field_validator("name", mode="before")
     @classmethod
@@ -86,3 +88,71 @@ class StandoutResultOut(BaseModel):
     warnings: list[StandoutWarningOut]
     step4_startup_items: list[CostHandoffItemOut]
     step4_monthly_cost: float
+
+
+class AiStandoutSuggestionOut(BaseModel):
+    title: str
+    goal: str = "Quality"
+    what_to_do: str = ""
+    why_text: str = ""
+    one_time_cost: float = 0
+    monthly_cost: float = 0
+    hard_to_copy: bool = False
+
+
+class AiStandoutSuggestOut(BaseModel):
+    available: bool
+    model: str
+    message: str
+    suggestions: list[AiStandoutSuggestionOut] = []
+
+
+class StandoutJudgeItemIn(BaseModel):
+    title: str
+    what_to_do: str = ""
+    one_time_cost: float = 0
+    monthly_cost: float = 0
+    hard_to_copy: bool = False
+    is_custom: bool = True
+
+
+class AiStandoutJudgeIn(BaseModel):
+    current_score: int = 76
+    new_score: int = 76
+    uniqueness: int = 35
+    one_time_cost: float = 0
+    monthly_cost: float = 0
+    one_time_budget: Optional[float] = 30_000
+    monthly_budget: Optional[float] = 5_000
+    items: list[StandoutJudgeItemIn] = Field(default_factory=list)
+
+
+class MlItemAnalysisOut(BaseModel):
+    title: str
+    max_overlap_pct: int
+    matched_competitor: str = ""
+    novelty_label: str
+    copy_risk: str
+
+
+class AiItemVerdictOut(BaseModel):
+    title: str
+    verdict: str
+    reason: str
+    suggested_one_time_cost: float = 0
+    suggested_monthly_cost: float = 0
+
+
+class AiStandoutJudgeOut(BaseModel):
+    ml_novelty_score: int
+    competitor_features_analyzed: int
+    ml_items: list[MlItemAnalysisOut] = []
+    ml_checks: list[str] = []
+    ai_available: bool
+    model: str
+    ai_message: str
+    ai_verdict: str = ""
+    realism_score: Optional[int] = None
+    estimate_critique: str = ""
+    item_judgments: list[AiItemVerdictOut] = []
+    next_actions: list[str] = []

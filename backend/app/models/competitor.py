@@ -1,6 +1,6 @@
 from typing import Optional
 
-from sqlalchemy import String, Integer, Float, Boolean, ForeignKey
+from sqlalchemy import String, Integer, Float, Boolean, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -21,6 +21,8 @@ class Competitor(Base):
     delivery_level: Mapped[Optional[int]] = mapped_column(Integer)
     local_sourcing: Mapped[Optional[bool]] = mapped_column(Boolean)
     source_id: Mapped[Optional[int]] = mapped_column(Integer)
+    features_json: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(String(500))
 
 
 class Offer(Base):
@@ -32,6 +34,7 @@ class Offer(Base):
         ForeignKey("ideas.id", ondelete="CASCADE"), unique=True, index=True
     )
     price: Mapped[Optional[float]] = mapped_column(Float)
+    price_max: Mapped[Optional[float]] = mapped_column(Float)
     freshness_level: Mapped[Optional[int]] = mapped_column(Integer)
     delivery_level: Mapped[Optional[int]] = mapped_column(Integer)
     local_sourcing: Mapped[Optional[bool]] = mapped_column(Boolean)

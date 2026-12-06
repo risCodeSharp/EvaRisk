@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Copy, ExternalLink, GitCompareArrows, Lightbulb, Plus, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
+import { UI } from "../components/ui";
 
 const STEP_ROUTE = {
   1: "idea",
   2: "potential",
   3: "competitors",
-  4: "pricing",
-  5: "tests",
-  6: "summary",
+  4: "standout",
+  5: "pricing",
+  6: "expenses",
+  7: "tests",
+  8: "summary",
 };
 
 export default function Dashboard() {
@@ -60,89 +64,148 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="mx-auto max-w-[1120px] p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("dashboard.title")}</h1>
-        <div className="flex flex-wrap gap-2">
+    <div className={UI.container}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#171717]">{t("dashboard.title")}</h1>
+          <p className="mt-1 text-sm text-[#737373]">
+            Open any idea to continue, or select two ideas to compare side by side.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={compareSelected}
             disabled={selected.length !== 2}
-            className="rounded-lg border border-[#2F6F5E] px-4 py-2 text-sm font-medium text-[#2F6F5E] disabled:border-[#CFCDC2] disabled:text-[#5F625B] disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#171717] hover:border-[#DC2626] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {t("dashboard.compareSelected")} ({selected.length}/2)
+            <GitCompareArrows className="h-4 w-4 text-[#DC2626]" />
+            <span>{t("dashboard.compareSelected")} ({selected.length}/2)</span>
           </button>
-          <button onClick={create} className="rounded-lg bg-[#2F6F5E] px-4 py-2 font-medium text-white">
-            {t("dashboard.startNew")}
+          <button onClick={create} className={UI.btnPrimary}>
+            <Plus className="h-4 w-4" />
+            <span>{t("dashboard.startNew")}</span>
           </button>
         </div>
       </div>
 
-      {error && <p className="mb-3 text-sm text-[#C0463A]">{error}</p>}
-      {ideas === null && !error && <p>Loading...</p>}
-      {ideas?.length === 0 && (
-        <p className="rounded-xl border border-[#E3E1D8] bg-white p-6">
-          {t("dashboard.empty")}
+      {error && (
+        <p className="mb-4 rounded-lg border border-[#FECACA] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#991B1B]">
+          {error}
         </p>
+      )}
+      {ideas === null && !error && <p className="text-sm text-[#737373]">Loading your ideas...</p>}
+      {ideas?.length === 0 && (
+        <div className={`${UI.card} py-12 text-center`}>
+          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#DC2626]">
+            <Lightbulb className="h-6 w-6" />
+          </div>
+          <p className="text-base font-semibold text-[#171717]">{t("dashboard.empty")}</p>
+          <p className="mt-1 text-sm text-[#737373]">Create your first idea to run an 8-step validation.</p>
+          <button onClick={create} className={`${UI.btnPrimary} mt-5`}>
+            <Plus className="h-4 w-4" />
+            <span>{t("dashboard.startNew")}</span>
+          </button>
+        </div>
       )}
 
       {ideas?.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-[#E3E1D8] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#F6F5F0] text-[#5F625B]">
+            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#737373]">
               <tr>
-                <th className="p-3 w-8"></th>
-                <th className="p-3">Idea</th>
-                <th className="p-3">Type</th>
-                <th className="p-3">Step</th>
-                <th className="p-3">Latest score</th>
-                <th className="p-3">Change</th>
-                <th className="p-3">Success rate</th>
-                <th className="p-3">Updated</th>
-                <th className="p-3"></th>
+                <th className="w-8 px-3 py-3"></th>
+                <th className="px-3 py-3">Idea</th>
+                <th className="px-3 py-3">Type</th>
+                <th className="px-3 py-3">Step</th>
+                <th className="px-3 py-3">Score</th>
+                <th className="px-3 py-3">Change</th>
+                <th className="px-3 py-3">Success</th>
+                <th className="px-3 py-3">Updated</th>
+                <th className="px-3 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#E5E5E5]">
               {ideas.map((i) => (
-                <tr key={i.id} className="border-t border-[#E3E1D8]">
-                  <td className="p-3">
+                <tr key={i.id} className="transition hover:bg-[#FAFAFA]">
+                  <td className="px-3 py-3">
                     <input
                       type="checkbox"
                       aria-label={`Select ${i.title} to compare`}
+                      className="h-4 w-4 rounded accent-[#DC2626]"
                       checked={selected.includes(i.id)}
                       onChange={() => toggleSelect(i.id)}
                     />
                   </td>
-                  <td className="p-3 font-medium">{i.title}</td>
-                  <td className="p-3">{i.business_type || "-"}</td>
-                  <td className="p-3">Step {i.current_step}</td>
-                  <td className="p-3">{i.latest_score !== null && i.latest_score !== undefined ? i.latest_score : "-"}</td>
-                  <td className="p-3">
+                  <td className="px-3 py-3 font-semibold text-[#171717] max-w-[180px] truncate">{i.title}</td>
+                  <td className="px-3 py-3 text-[#737373] max-w-[130px] truncate">{i.business_type || "-"}</td>
+                  <td className="px-3 py-3">
+                    <span className="whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#171717]">
+                      {i.status === "finished" ? "Summary" : `Step ${i.current_step}`}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 font-semibold text-[#171717]">
+                    {i.latest_score !== null && i.latest_score !== undefined ? i.latest_score : "-"}
+                  </td>
+                  <td className="px-3 py-3">
                     {i.score_change === null || i.score_change === undefined ? (
-                      "-"
+                      <span className="text-[#737373]">-</span>
                     ) : (
-                      <span className={i.score_change >= 0 ? "text-[#2F6F5E] font-medium" : "text-[#C0463A] font-medium"}>
+                      <span className={i.score_change >= 0 ? "font-semibold text-[#16A34A]" : "font-semibold text-[#DC2626]"}>
                         {i.score_change >= 0 ? `+${i.score_change}` : i.score_change}
                       </span>
                     )}
                   </td>
-                  <td className="p-3">
-                    {i.success_rate !== null && i.success_rate !== undefined ? `${i.success_rate}%` : "-"}
+                  <td className="px-3 py-3">
+                    {i.success_rate !== null && i.success_rate !== undefined ? (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          i.success_rate >= 70
+                            ? "bg-[#DCFCE7] text-[#166534]"
+                            : i.success_rate >= 50
+                            ? "bg-[#FEF3C7] text-[#92400E]"
+                            : "bg-[#FEE2E2] text-[#991B1B]"
+                        }`}
+                      >
+                        {i.success_rate}%
+                      </span>
+                    ) : (
+                      <span className="text-[#737373]">-</span>
+                    )}
                   </td>
-                  <td className="p-3">{i.updated_at ? new Date(i.updated_at).toLocaleDateString("en-IN") : "-"}</td>
-                  <td className="space-x-3 p-3 text-right whitespace-nowrap">
-                    <button
-                      className="text-[#2F6F5E] underline"
-                      onClick={() => nav(`/ideas/${i.id}/${STEP_ROUTE[i.current_step] || "idea"}`)}
-                    >
-                      Open
-                    </button>
-                    <button className="text-[#5F625B] underline" onClick={() => duplicate(i.id)}>
-                      Duplicate
-                    </button>
-                    <button className="text-[#C0463A] underline" onClick={() => remove(i.id)}>
-                      Delete
-                    </button>
+                  <td className="px-3 py-3 whitespace-nowrap text-xs text-[#737373]">
+                    {i.updated_at ? new Date(i.updated_at).toLocaleDateString("en-IN") : "-"}
+                  </td>
+                  <td className="px-3 py-3 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        title="Open"
+                        aria-label={`Open ${i.title}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#DC2626] hover:bg-[#FEE2E2]"
+                        onClick={() => nav(`/ideas/${i.id}/${i.status === "finished" ? "summary" : STEP_ROUTE[i.current_step] || "idea"}`)}
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Duplicate"
+                        aria-label={`Duplicate ${i.title}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F5F5F5] hover:text-[#171717]"
+                        onClick={() => duplicate(i.id)}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete"
+                        aria-label={`Delete ${i.title}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#DC2626] hover:bg-[#FEE2E2]"
+                        onClick={() => remove(i.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

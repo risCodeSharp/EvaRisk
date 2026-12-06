@@ -144,3 +144,200 @@ def test_competitors_validation_isolation_and_delete(client):
     assert client.post(f"/api/ideas/{i}/compare", headers=h2).status_code == 404
 
     assert client.delete(f"/api/ideas/{i}", headers=h1).status_code == 204
+
+
+def test_competitor_features_crud_and_ai_endpoints(client, monkeypatch):
+    import json
+    from app import config
+    from app.services import gemini_ranges
+
+    h = signup(client)
+    other = signup(client, email="other_comp@example.com")
+    i = new_idea(client, h)
+
+    # Save competitor with edited features & notes, reload, edit, delete
+    save1 = client.put(
+        f"/api/ideas/{i}/competitors",
+        headers=h,
+        json={
+            "competitors": [
+                {
+                    "name": "SpeakAce",
+                    "website_url": "https://speakace.example",
+                    "price": 499,
+                    "freshness_level": 2,
+                    "delivery_level": 3,
+                    "local_sourcing": False,
+                    "features": ["Daily audio room", "AI feedback"],
+                    "notes": "Popular mobile app, limited live mentoring",
+                }
+            ],
+            "offer": DEMO_OFFER,
+        },
+    )
+    assert save1.status_code == 200
+    loaded = client.get(f"/api/ideas/{i}/competitors", headers=h).json()
+    assert loaded["competitors"][0]["features"] == ["Daily audio room", "AI feedback"]
+    assert loaded["competitors"][0]["notes"] == "Popular mobile app, limited live mentoring"
+
+    # Other user isolated
+    assert client.post(f"/api/ideas/{i}/competitors/ai-discover", headers=other).status_code == 404
+    assert client.post(
+        f"/api/ideas/{i}/competitors/ai-features",
+        headers=other,
+        json={"name": "SpeakAce"},
+    ).status_code == 404
+
+    # Missing key graceful response
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    r_miss = client.post(f"/api/ideas/{i}/competitors/ai-discover", headers=h)
+    assert r_miss.status_code == 200
+    assert r_miss.json()["available"] is False
+
+    class FakeResp:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps(self.payload)}]}}]}
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        prompt = json["contents"][0]["parts"][0]["text"]
+        if "Competitor to analyze:" in prompt:
+            return FakeResp({
+                "name": "SpeakAce",
+                "website_url": "https://speakace.example",
+                "price": 499,
+                "freshness_level": 3,
+                "delivery_level": 3,
+                "local_sourcing": False,
+                "serving_area": "Pan-India online",
+                "features": ["Mock HR calls", "Fluency tracker", "Daily club"],
+                "notes": "Strong app UX; pricey annual lock-in.",
+            })
+        return FakeResp({
+            "competitors": [
+                {
+                    "name": "Cambly",
+                    "website_url": "https://www.cambly.com",
+                    "price": 1999,
+                    "freshness_level": 3,
+                    "delivery_level": 3,
+                    "local_sourcing": False,
+                    "serving_area": "Global / India online",
+                    "features": ["Native tutors 24/7", "Lesson transcripts"],
+                    "notes": "High tutor quality; expensive for students.",
+                }
+            ]
+        })
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", fake_post)
+
+    disc = client.post(f"/api/ideas/{i}/competitors/ai-discover", headers=h, json={"area": "Online"}).json()
+    assert disc["available"] is True
+    assert disc["competitors"][0]["name"] == "Cambly"
+    assert "Native tutors 24/7" in disc["competitors"][0]["features"]
+
+    feat = client.post(
+        f"/api/ideas/{i}/competitors/ai-features",
+        headers=h,
+        json={"name": "SpeakAce"},
+    ).json()
+    assert feat["available"] is True
+    assert "Mock HR calls" in feat["competitors"][0]["features"]
+
+
+def test_ai_competitor_criteria_endpoint(client, monkeypatch):
+    import json
+    from app import config
+    from app.services import gemini_ranges
+
+    h = signup(client)
+    other = signup(client, email="other_crit@example.com")
+    i = client.post(
+        "/api/ideas",
+        headers=h,
+        json={"title": "SpeakSkill", "business_type": "Education", "rough_price": 499},
+    ).json()["id"]
+
+    assert client.post(f"/api/ideas/{i}/competitors/ai-criteria", headers=other).status_code == 404
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    assert client.post(f"/api/ideas/{i}/competitors/ai-criteria", headers=h).json()["available"] is False
+
+    class FakeResp:
+        status_code = 200
+
+        def json(self):
+            payload = {
+                "quality": {
+                    "label": "Speaking practice depth",
+                    "level_3": "Live clubs + AI feedback",
+                    "level_2": "Recorded + quizzes",
+                    "level_1": "Static PDFs / videos",
+                },
+                "speed": {
+                    "label": "Session access",
+                    "level_3": "Daily on-demand",
+                    "level_2": "Fixed weekly slot",
+                    "level_1": "Batch waitlist",
+                },
+                "local": {
+                    "label": "Regional language support",
+                    "yes_label": "Yes",
+                    "no_label": "No",
+                },
+                "suggested_offer": {
+                    "price": 499,
+                    "freshness_level": 5,
+                    "delivery_level": 3,
+                    "local_sourcing": True,
+                },
+            }
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]}
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", lambda *a, **kw: FakeResp())
+
+    res = client.post(f"/api/ideas/{i}/competitors/ai-criteria", headers=h)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["available"] is True
+    assert body["quality"]["label"] == "Speaking practice depth"
+    assert body["speed"]["label"] == "Session access"
+    assert body["local"]["label"] == "Regional language support"
+    assert body["suggested_offer"]["freshness_level"] == 3  # clamped cleanly to 1..3
+    assert body["suggested_offer"]["price"] == 499
+
+
+def test_offer_price_range_saves_and_compares(client):
+    h = signup(client, "range@example.com")
+    i = new_idea(client, h)
+
+    saved = client.put(
+        f"/api/ideas/{i}/competitors",
+        headers=h,
+        json={
+            "competitors": [
+                {"name": "C1", "price": 499},
+                {"name": "C2", "price": 2499},
+            ],
+            "offer": {"price": 499, "price_max": 1499},
+        },
+    )
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["offer"]["price"] == 499
+    assert body["offer"]["price_max"] == 1499
+    price_pt = next(p for p in body["comparison"]["points"] if p["key"] == "price")
+    assert price_pt["own_display"] == "₹499–₹1499"
+    assert price_pt["status"] == "equal"
+
+    reloaded = client.get(f"/api/ideas/{i}/competitors", headers=h).json()
+    assert reloaded["offer"]["price"] == 499
+    assert reloaded["offer"]["price_max"] == 1499

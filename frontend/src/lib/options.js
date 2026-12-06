@@ -25,7 +25,7 @@ export const TEAMS = ["Alone", "With a partner", "Small team"];
 export const BUDGET_BANDS = ["Under 50,000", "50,000 to 5 lakh", "5 to 25 lakh", "Above 25 lakh"];
 export const HOURS = ["Under 10", "10 to 20", "20 to 40", "Full time"];
 export const STAGES = ["Just an idea", "Planning", "Already selling"];
-export const LANGUAGES = ["English", "Hindi", "Marathi"];
+export const LANGUAGES = ["English"];
 
 // The five details the Next button waits for (section 20.4): [label, field, minimum length]
 export const REQUIRED = [
@@ -36,25 +36,15 @@ export const REQUIRED = [
   ["How you earn", "revenue_model", 1],
 ];
 
-// Page text per language. Hindi and Marathi need a native-speaker check (section 16).
+// Page text (English only)
 export const TEXT = {
   English: {
     title: "Tell us about your idea",
     subtitle: "Write a few lines. You can change everything later.",
     next: "Next: check the potential",
   },
-  Hindi: {
-    title: "अपने आइडिया के बारे में बताएं",
-    subtitle: "कुछ पंक्तियाँ लिखें। आप बाद में सब कुछ बदल सकते हैं।",
-    next: "आगे: संभावना जाँचें",
-  },
-  Marathi: {
-    title: "तुमच्या कल्पनेबद्दल सांगा",
-    subtitle: "काही ओळी लिहा. तुम्ही नंतर सर्व काही बदलू शकता.",
-    next: "पुढे: शक्यता तपासा",
-  },
 };
-export const SPEECH_LANG = { English: "en-IN", Hindi: "hi-IN", Marathi: "mr-IN" };
+export const SPEECH_LANG = { English: "en-IN" };
 
 // "Use an example" fills idea, customer, problem, product, price and revenue model
 export const EXAMPLES = {
@@ -139,15 +129,20 @@ export const SIMILAR = {
 // Location checks that change with business type, area type and reach
 export function locationNotes({ city, area_type, reach, business_type }) {
   const notes = [];
-  if (!city.trim()) notes.push("Add a city so we can check your location.");
-  if (area_type === "Village") notes.push("Villages have fewer customers nearby. Think about weekly markets and the nearest town.");
-  if (area_type === "Town") notes.push("Towns have steady local demand. Count how many similar shops are already there.");
-  if (area_type === "City") notes.push("Cities have many customers and many competitors. One neighbourhood is a good place to start.");
+  if (reach === "Online anywhere") {
+    notes.push("No fixed city or local area needed — customers can reach you from anywhere online.");
+    notes.push("Online customers need discovery, digital payment, and smooth delivery or onboarding.");
+    if (business_type === "Food and grocery") notes.push("Fresh food rarely travels well. Consider local delivery instead.");
+    return notes;
+  }
+  if (!city.trim()) notes.push(reach === "A few cities" ? "Add your target cities so we can check your hubs." : "Add a city so we can check your location.");
+  if (reach !== "A few cities") {
+    if (area_type === "Village") notes.push("Villages have fewer customers nearby. Think about weekly markets and the nearest town.");
+    if (area_type === "Town") notes.push("Towns have steady local demand. Count how many similar shops are already there.");
+    if (area_type === "City") notes.push("Cities have many customers and many competitors. One neighbourhood is a good place to start.");
+  }
   if (reach === "One city or town") notes.push("Selling in one place lets you test quickly, face to face.");
   if (reach === "A few cities") notes.push("Several cities need delivery or branches. Start with one and grow later.");
-  if (reach === "Online anywhere") notes.push("Online customers need delivery or digital payment. Check shipping cost before you set a price.");
-  if (area_type === "Village" && reach === "Online anywhere") notes.push("Check internet and courier access in your village.");
-  if (business_type === "Food and grocery" && reach === "Online anywhere") notes.push("Fresh food rarely travels well. Consider local delivery instead.");
   if (business_type === "Travel and tourism" && reach === "One city or town") notes.push("Visitors often come from outside. Think about where your customers live.");
   return notes;
 }

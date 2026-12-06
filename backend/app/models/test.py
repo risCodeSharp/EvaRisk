@@ -12,17 +12,21 @@ def now():
 
 
 class Test(Base):
-    """A shareable validation test created in Step 5 for an idea."""
+    """A shareable validation test created in Step 7 for an idea."""
     __tablename__ = "tests"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     idea_id: Mapped[int] = mapped_column(
         ForeignKey("ideas.id", ondelete="CASCADE"), index=True
     )
+    version: Mapped[int] = mapped_column(Integer, default=1)
     type: Mapped[str] = mapped_column(String(40), default="survey")
     title: Mapped[str] = mapped_column(String(200))
     share_token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    status: Mapped[str] = mapped_column(String(20), default="open")
+    seller_token: Mapped[Optional[str]] = mapped_column(String(64), unique=True, nullable=True)
+    language: Mapped[str] = mapped_column(String(40), default="English")
+    target_responses: Mapped[int] = mapped_column(Integer, default=30)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
     closes_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     target_json: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(
@@ -40,12 +44,18 @@ class TestQuestion(Base):
     )
     position: Mapped[int] = mapped_column(Integer, default=1)
     text: Mapped[str] = mapped_column(String(300))
-    question_type: Mapped[str] = mapped_column(String(20), default="yes_or_no")
+    question_type: Mapped[str] = mapped_column(String(30), default="yes_or_no")
     options_json: Mapped[str] = mapped_column(Text, default="[]")
+    required: Mapped[bool] = mapped_column(Boolean, default=True)
+    purpose: Mapped[str] = mapped_column(String(30), default="survey")
+    positive_options_json: Mapped[str] = mapped_column(Text, default="[]")
+    screen_out: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow_other: Mapped[bool] = mapped_column(Boolean, default=False)
+    helper_text: Mapped[Optional[str]] = mapped_column(String(240))
 
 
 class TestResponse(Base):
-    """One public tester submission (anonymous unless email is provided)."""
+    """One public tester submission (anonymous unless contact is provided)."""
     __tablename__ = "test_responses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -58,6 +68,13 @@ class TestResponse(Base):
     device_hash: Mapped[str] = mapped_column(String(64), index=True)
     consent: Mapped[bool] = mapped_column(Boolean, default=True)
     email: Mapped[Optional[str]] = mapped_column(String(200))
+    contact: Mapped[Optional[str]] = mapped_column(String(200))
+    source: Mapped[str] = mapped_column(String(40), default="direct")
+    side: Mapped[str] = mapped_column(String(20), default="buyer")
+    is_friend: Mapped[bool] = mapped_column(Boolean, default=False)
+    screened_out: Mapped[bool] = mapped_column(Boolean, default=False)
+    duration_seconds: Mapped[Optional[int]] = mapped_column(Integer)
+    is_spam: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class TestAnswer(Base):

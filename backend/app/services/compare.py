@@ -44,6 +44,7 @@ class CompetitorItem:
 @dataclass
 class OfferItem:
     price: Optional[float] = None
+    price_max: Optional[float] = None
     freshness_level: Optional[int] = None
     delivery_level: Optional[int] = None
     local_sourcing: Optional[bool] = None
@@ -116,15 +117,33 @@ def compare_competitors(
     comp_deliv = [c.delivery_level for c in active if c.delivery_level is not None]
     comp_local = [1.0 if c.local_sourcing else 0.0 for c in active if c.local_sourcing is not None]
 
-    # Price: wins if lower than every competitor, equal if inside [min, max], loses if higher than all
+    # Price: supports single price or [price..price_max] range
+    has_range = (
+        offer.price is not None
+        and offer.price_max is not None
+        and offer.price_max > offer.price
+    )
     if offer.price is None or not comp_prices:
         price_status = "not_filled"
+    elif has_range:
+        if offer.price_max < min(comp_prices):
+            price_status = "win"
+        elif offer.price <= max(comp_prices):
+            price_status = "equal"
+        else:
+            price_status = "loss"
     elif offer.price < min(comp_prices):
         price_status = "win"
     elif offer.price <= max(comp_prices):
         price_status = "equal"
     else:
         price_status = "loss"
+
+    own_price_display = (
+        f"{_fmt_price(offer.price)}–{_fmt_price(offer.price_max)}"
+        if has_range
+        else _fmt_price(offer.price)
+    )
 
     price_range_str = (
         "Not filled"
@@ -156,7 +175,7 @@ def compare_competitors(
             key="price",
             label="Price",
             status=price_status,
-            own_display=_fmt_price(offer.price),
+            own_display=own_price_display,
             competitor_display=price_range_str,
         ),
         ComparisonPoint(
@@ -195,7 +214,12 @@ def compare_competitors(
         verdict = "Hard to compete"
 
     flags: list[CompareFlag] = []
-    if offer.price is not None and comp_prices and offer.price < 0.70 * min(comp_prices):
+    rep_price = (
+        (offer.price + offer.price_max) / 2
+        if has_range
+        else offer.price
+    )
+    if rep_price is not None and comp_prices and rep_price < 0.70 * min(comp_prices):
         flags.append(CompareFlag(
             code="PRICE_BELOW_CHEAPEST_30",
             message="Price is more than 30% below the cheapest competitor.",

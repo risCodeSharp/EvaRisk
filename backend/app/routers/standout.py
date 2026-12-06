@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,11 +12,16 @@ from app.models import (
 )
 from app.routers.ideas import own_idea
 from app.schemas.standout import (
+    AiStandoutJudgeIn,
+    AiStandoutJudgeOut,
+    AiStandoutSuggestOut,
     ImprovementIdeaOut,
     StandoutPlanIn,
     StandoutResultOut,
 )
 from app.services.compare import CompetitorItem, OfferItem, compare_competitors
+from app.services.gemini_ranges import judge_standout_estimates, suggest_standout_features
+from app.services.ml_standout import analyze_feature_portfolio
 from app.services.scoring import PotentialInput, score_potential
 from app.services.standout import (
     STANDOUT_RULES,
@@ -260,8 +266,8 @@ def save_plan(
             library_idea_id=None,
             custom_name=custom.name,
             one_time_cost=custom.one_time_cost,
-            monthly_cost=0,
-            proven=False,
+            monthly_cost=custom.monthly_cost,
+            proven=custom.proven,
             points_counted=0,
         ))
 
@@ -279,6 +285,7 @@ def save_plan(
         if data.monthly_budget is not None
         else STANDOUT_RULES["default_monthly_budget"]
     )
+    idea.current_step = max(idea.current_step or 1, 4)
 
     db.commit()
     return _build_result(idea, db)
@@ -293,3 +300,81 @@ def get_result(
     idea = own_idea(idea_id, user, db)
     ensure_seeded(db)
     return _build_result(idea, db)
+
+
+def _collected_competitors(idea_id: int, db: Session) -> list[dict]:
+    rows = db.scalars(
+        select(Competitor).where(Competitor.idea_id == idea_id).order_by(Competitor.id)
+    ).all()
+    out = []
+    for r in rows:
+        feats = []
+        if r.features_json:
+            try:
+                parsed = json.loads(r.features_json)
+                if isinstance(parsed, list):
+                    feats = [str(x).strip() for x in parsed if str(x).strip()]
+            except (TypeError, ValueError):
+                pass
+        out.append({
+            "name": r.name or "Competitor",
+            "price": r.price,
+            "features": feats,
+            "notes": r.notes or "",
+        })
+    return out
+
+
+@router.post("/{idea_id}/standout/ai-suggest", response_model=AiStandoutSuggestOut)
+def ai_suggest_features(
+    idea_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    idea = own_idea(idea_id, user, db)
+    comps = _collected_competitors(idea.id, db)
+    return suggest_standout_features(idea, comps)
+
+
+@router.post("/{idea_id}/standout/ai-judge", response_model=AiStandoutJudgeOut)
+def ai_judge_estimates(
+    idea_id: int,
+    data: AiStandoutJudgeIn,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    idea = own_idea(idea_id, user, db)
+    comps = _collected_competitors(idea.id, db)
+    prop_items = [it.model_dump() for it in data.items]
+
+    ml = analyze_feature_portfolio(
+        comps,
+        prop_items,
+        current_score=data.current_score,
+        new_score=data.new_score,
+        uniqueness=data.uniqueness,
+        one_time_cost=data.one_time_cost,
+        monthly_cost=data.monthly_cost,
+        one_time_budget=data.one_time_budget,
+        monthly_budget=data.monthly_budget,
+    )
+    ai = judge_standout_estimates(
+        idea,
+        comps,
+        current_score=data.current_score,
+        new_score=data.new_score,
+        uniqueness=data.uniqueness,
+        one_time_cost=data.one_time_cost,
+        monthly_cost=data.monthly_cost,
+        one_time_budget=data.one_time_budget,
+        monthly_budget=data.monthly_budget,
+        items=prop_items,
+        ml_novelty_score=ml["ml_novelty_score"],
+    )
+    return AiStandoutJudgeOut(
+        ml_novelty_score=ml["ml_novelty_score"],
+        competitor_features_analyzed=ml["competitor_features_analyzed"],
+        ml_items=ml["per_item"],
+        ml_checks=ml["estimate_checks"],
+        **ai,
+    )

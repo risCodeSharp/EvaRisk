@@ -128,3 +128,93 @@ def test_lookup_limit(client, monkeypatch):
     assert lookup(client, h, i, "ftp://x.test/a").status_code == 200
     assert lookup(client, h, i, "ftp://x.test/a").status_code == 200
     assert lookup(client, h, i, "ftp://x.test/a").status_code == 429
+
+
+def test_ai_market_prices_endpoint(client, monkeypatch):
+    import json
+    from app.services import gemini_ranges
+
+    h = signup(client)
+    other = signup(client, email="other_mp@example.com")
+    i = client.post(
+        "/api/ideas",
+        headers=h,
+        json={"title": "Weekly veggie box", "city": "Pune", "state": "Maharashtra"},
+    ).json()["id"]
+
+    assert client.post(f"/api/ideas/{i}/ai-market-prices", headers=other).status_code == 404
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    r_missing = client.post(f"/api/ideas/{i}/ai-market-prices", headers=h)
+    assert r_missing.status_code == 200
+    assert r_missing.json()["available"] is False
+    assert r_missing.json()["items"] == []
+
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            payload = {
+                "summary": "Mix of Pune local mandi vendors and online D2C boxes.",
+                "typical_price": 260,
+                "items": [
+                    {
+                        "name": "KisanKonnect",
+                        "price": 299,
+                        "unit": "weekly box",
+                        "channel": "Online App",
+                        "location": "Online (Pune & Mumbai)",
+                        "serving_area": "Baner, Kothrud, Wakad & Pune citywide",
+                        "website": "https://www.kisankonnect.in",
+                    },
+                    {
+                        "name": "Local Mandi Basket",
+                        "price": 200,
+                        "unit": "weekly box",
+                        "channel": "Local store",
+                        "location": "Kothrud, Pune",
+                        "serving_area": "Kothrud & Karve Nagar neighborhood",
+                        "website": "javascript:alert(1)",
+                    },
+                    {
+                        "name": "FarmFresh Direct",
+                        "price": 250,
+                        "unit": "weekly box",
+                        "channel": "Local & Online",
+                        "location": "Baner, Pune",
+                        "serving_area": "Pune West & PCMC",
+                    },
+                    {
+                        "name": "Invalid Zero",
+                        "price": 0,
+                        "unit": "box",
+                        "channel": "Online",
+                        "location": "India",
+                        "serving_area": "All",
+                    },
+                ],
+            }
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]}
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        captured["prompt"] = json["contents"][0]["parts"][0]["text"]
+        return FakeResponse()
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", fake_post)
+
+    r_ok = client.post(f"/api/ideas/{i}/ai-market-prices", headers=h, json={"area": "Kothrud, Pune"})
+    assert r_ok.status_code == 200
+    body = r_ok.json()
+    assert "Kothrud, Pune" in captured["prompt"]
+    assert body["available"] is True
+    assert len(body["items"]) == 3
+    assert body["items"][0]["channel"] == "Online"
+    assert body["items"][0]["website"] == "https://www.kisankonnect.in"
+    assert body["items"][1]["channel"] == "Local"
+    assert body["items"][1]["website"] == ""
+    assert body["items"][2]["channel"] == "Local & Online"
+    assert body["typical_price"] == 250.0

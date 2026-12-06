@@ -87,3 +87,62 @@ def test_market_price_is_used_for_the_price_check_and_saved(client):
     assert client.post(f"/api/ideas/{i}/assess", headers=h, json=REALISTIC).json()["total_score"] == 76
     # invalid
     assert client.post(f"/api/ideas/{i}/assess", headers=h, json={"market_price": 0}).status_code == 422
+
+
+def test_ai_ranges_endpoint(client, monkeypatch):
+    import json
+    from app import config
+    from app.services import gemini_ranges
+
+    h = signup(client)
+    other = signup(client, email="other@example.com")
+    i = new_idea(client, h)
+
+    # Other user cannot request AI ranges for someone else's idea
+    assert client.post(f"/api/ideas/{i}/ai-ranges", headers=other).status_code == 404
+
+    # Missing GEMINI_API_KEY returns graceful unavailable response
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    r_missing = client.post(f"/api/ideas/{i}/ai-ranges", headers=h)
+    assert r_missing.status_code == 200
+    body_missing = r_missing.json()
+    assert body_missing["available"] is False
+    assert "GEMINI_API_KEY" in body_missing["message"]
+    assert body_missing["ranges"] is None
+
+    # Valid GEMINI_API_KEY with mocked Gemini response returns sanitized slider ranges
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            payload = {
+                "summary_note": "Benchmarked for local subscription boxes.",
+                "price": {"min": 200, "max": 800, "suggested": 450, "reason": "Weekly basket benchmark"},
+                "cost_per_unit": {"min": 100, "max": 400, "suggested": 220, "reason": "Produce and packing"},
+                "budget": {"min": 15000, "max": 120000, "suggested": 50000, "reason": "Initial working capital"},
+                "customers_per_month": {"min": 15, "max": 120, "suggested": 45, "reason": "Local neighborhood reach"},
+                "buy_share": {"min": 5, "max": 140, "suggested": 120, "reason": "Early adopter share"},
+            }
+            return {
+                "candidates": [
+                    {"content": {"parts": [{"text": json.dumps(payload)}]}}
+                ]
+            }
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", lambda *a, **kw: FakeResponse())
+
+    r_ok = client.post(f"/api/ideas/{i}/ai-ranges", headers=h)
+    assert r_ok.status_code == 200
+    data = r_ok.json()
+    assert data["available"] is True
+    assert data["summary_note"] == "Benchmarked for local subscription boxes."
+    ranges = data["ranges"]
+    assert ranges["price"]["min"] == 200
+    assert ranges["price"]["max"] == 800
+    assert ranges["price"]["suggested"] == 450
+    assert ranges["price"]["step"] > 0
+    # buy_share should be clamped to <= 100
+    assert ranges["buy_share"]["max"] <= 100
+    assert ranges["buy_share"]["min"] <= ranges["buy_share"]["suggested"] <= ranges["buy_share"]["max"]

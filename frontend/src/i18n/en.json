@@ -1,6 +1,6 @@
 {
   "nav": {
-    "brand": "Idea Evaluator",
+    "brand": "EvaRisk",
     "home": "Home",
     "ideas": "Ideas",
     "compare": "Compare",
@@ -11,7 +11,7 @@
     "logout": "Log out"
   },
   "home": {
-    "title": "Idea Evaluator",
+    "title": "EvaRisk",
     "subtitle": "Explain your idea, test its potential with clear rules and real evidence, and see a transparent summary.",
     "getStarted": "Start evaluating",
     "sampleNote": "Every score, reality check, and timeline comes from written rules — never from guesswork.",
@@ -21,7 +21,9 @@
     "idea": "Your idea",
     "potential": "Potential",
     "competitors": "Competitors",
+    "standout": "Stand out",
     "pricing": "Improve and price",
+    "expenses": "Expenses & team",
     "tests": "Test",
     "summary": "Summary"
   },

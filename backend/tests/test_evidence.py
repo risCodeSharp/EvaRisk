@@ -82,7 +82,7 @@ def test_create_test_public_submit_and_automatic_counting(client):
     token = body["share_token"]
     assert token
     assert len(body["questions"]) == 3
-    assert client.get(f"/api/ideas/{i}", headers=h).json()["current_step"] == 5
+    assert client.get(f"/api/ideas/{i}", headers=h).json()["current_step"] == 6
 
     # Public form loads without auth
     pub = client.get(f"/api/public/tests/{token}")
@@ -161,3 +161,293 @@ def test_tests_realistic_save_auth_and_delete(client):
     assert client.get(f"/api/ideas/{i}/tests/results", headers=h2).status_code == 404
     assert client.post(f"/api/ideas/{i}/tests", headers=h2, json={}).status_code == 404
     assert client.delete(f"/api/ideas/{i}", headers=h1).status_code == 204
+
+
+def test_ai_questions_and_custom_multi_test_analytics(client, monkeypatch):
+    h1 = signup(client, "owner_ai@example.com")
+    h2 = signup(client, "other_ai@example.com")
+    i = new_idea(client, h1)
+    client.post(f"/api/ideas/{i}/assess", headers=h1, json=REALISTIC_STEP2)
+
+    # Other user denied
+    assert client.post(f"/api/ideas/{i}/tests/ai-questions", headers=h2, json={}).status_code == 404
+
+    # Missing key graceful response
+    monkeypatch.setattr(
+        "app.services.gemini_ranges._call_gemini_json",
+        lambda *a, **kw: {
+            "ok": False,
+            "model": "none",
+            "message": "GEMINI_API_KEY is not set in backend/.env.",
+            "parsed": None,
+        },
+    )
+    missing = client.post(f"/api/ideas/{i}/tests/ai-questions", headers=h1, json={"test_types": ["interviews", "price_test"]})
+    assert missing.status_code == 200
+    assert missing.json()["available"] is False
+
+    # Mocked Gemini custom test generation across all 4 modes
+    monkeypatch.setattr(
+        "app.routers.tests.suggest_test_questions",
+        lambda idea, **kwargs: {
+            "available": True,
+            "model": "gemini-test",
+            "message": "Generated 4 custom validation questions.",
+            "suggested_title": "Quick check on fresh grocery box",
+            "pitch_summary": "Weekly farm-fresh organic veggie box delivered for INR 250.",
+            "questions": [
+                {
+                    "position": 1,
+                    "test_type": "interviews",
+                    "text": "Have you struggled to find pesticide-free veggies this month?",
+                    "question_type": "yes_or_no",
+                    "options": ["Yes", "No"],
+                    "positive_option": "Yes",
+                },
+                {
+                    "position": 2,
+                    "test_type": "survey",
+                    "text": "Would you order a weekly fresh box?",
+                    "question_type": "yes_or_no",
+                    "options": ["Yes", "No"],
+                    "positive_option": "Yes",
+                },
+                {
+                    "position": 3,
+                    "test_type": "price_test",
+                    "text": "Does INR 250 per weekly box feel fair?",
+                    "question_type": "choice",
+                    "options": ["Yes, INR 250 feels fair", "Too expensive", "Not interested"],
+                    "positive_option": "Yes, INR 250 feels fair",
+                },
+                {
+                    "position": 4,
+                    "test_type": "waitlist",
+                    "text": "Want early pilot access?",
+                    "question_type": "yes_or_no",
+                    "options": ["Yes", "No"],
+                    "positive_option": "Yes",
+                },
+            ],
+        },
+    )
+    ai_res = client.post(
+        f"/api/ideas/{i}/tests/ai-questions",
+        headers=h1,
+        json={"test_types": ["interviews", "survey", "waitlist", "price_test"]},
+    )
+    assert ai_res.status_code == 200
+    ai_data = ai_res.json()
+    assert ai_data["available"] is True
+    assert len(ai_data["questions"]) == 4
+
+    # Save custom questions and verify share link returns pitch_summary & tags
+    saved = client.post(
+        f"/api/ideas/{i}/tests",
+        headers=h1,
+        json={
+            "title": ai_data["suggested_title"],
+            "pitch_summary": ai_data["pitch_summary"],
+            "test_types": ["interviews", "survey", "waitlist", "price_test"],
+            "questions": ai_data["questions"],
+        },
+    )
+    assert saved.status_code == 200
+    token = saved.json()["share_token"]
+    pub = client.get(f"/api/public/tests/{token}").json()
+    assert pub["pitch_summary"] == "Weekly farm-fresh organic veggie box delivered for INR 250."
+    assert len(pub["questions"]) == 4
+    q_by_type = {q["test_type"]: q["id"] for q in pub["questions"]}
+
+    # Submit two public responses covering all 4 tests
+    r1 = client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "dev-a"},
+        json={
+            "consent": True,
+            "email": "a@example.com",
+            "answers": [
+                {"question_id": q_by_type["interviews"], "answer_text": "Yes"},
+                {"question_id": q_by_type["survey"], "answer_text": "Yes"},
+                {"question_id": q_by_type["price_test"], "answer_text": "Yes, INR 250 feels fair"},
+                {"question_id": q_by_type["waitlist"], "answer_text": "Yes"},
+            ],
+        },
+    )
+    assert r1.status_code == 200
+
+    r2 = client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "dev-b"},
+        json={
+            "consent": True,
+            "answers": [
+                {"question_id": q_by_type["interviews"], "answer_text": "No"},
+                {"question_id": q_by_type["survey"], "answer_text": "No"},
+                {"question_id": q_by_type["price_test"], "answer_text": "Too expensive"},
+                {"question_id": q_by_type["waitlist"], "answer_text": "No"},
+            ],
+        },
+    )
+    assert r2.status_code == 200
+
+    state = client.get(f"/api/ideas/{i}/tests/results", headers=h1).json()
+    assert state["public_responses_count"] == 2
+    assert state["public_derived"]["interviews_people"] == 2
+    assert state["public_derived"]["interviews_yes"] == 1
+    assert state["public_derived"]["price_test_accepted_percent"] == 50.0
+    assert state["price_test_accepted_percent"] == 50.0
+    assert state["interviews_people"] == 2
+    assert state["interviews_yes"] == 1
+    assert len(state["question_stats"]) == 4
+
+
+def test_five_states_screening_filters_csv_and_skip(client):
+    h = signup(client, "lifecycle@example.com")
+    i = new_idea(client, h)
+    client.post(f"/api/ideas/{i}/assess", headers=h, json=REALISTIC_STEP2)
+
+    # Save Step 5 marketplace model to verify seller_token dual links
+    client.post(
+        f"/api/ideas/{i}/pricing",
+        headers=h,
+        json={
+            "pricing_model": "commission",
+            "final_price": 250,
+            "cost_per_unit": 20,
+            "fixed_monthly_cost": 5000,
+            "monthly_growth": 50,
+            "startup_items": [],
+        },
+    )
+
+    # 1. Draft state
+    draft = client.post(
+        f"/api/ideas/{i}/tests",
+        headers=h,
+        json={
+            "action": "draft",
+            "title": "Campus gaming check",
+            "pitch_summary": "Testing weekend gaming lounge.",
+            "language": "Hinglish",
+            "target_responses": 10,
+            "contact_mode": "whatsapp",
+            "questions": [
+                {"position": 1, "text": "Do you game on PC or PS5?", "question_type": "yes_or_no", "purpose": "screening", "screen_out": True, "positive_options": ["Yes"]},
+                {"position": 2, "text": "How bad is lag at cafes today?", "question_type": "rating_1_5", "purpose": "pain", "positive_options": ["4", "5"]},
+                {"position": 3, "text": "Would ₹250 per session feel fair?", "question_type": "single_choice", "purpose": "price", "options": ["Yes, fair", "Too high"], "positive_options": ["Yes, fair"]},
+                {"position": 4, "text": "Any feature wishlist?", "question_type": "short_text", "purpose": "extra", "required": False},
+            ],
+        },
+    ).json()
+    assert draft["lifecycle_state"] == "draft"
+    assert draft["seller_token"]
+
+    # 2. Publish state
+    pub_state = client.post(
+        f"/api/ideas/{i}/tests",
+        headers=h,
+        json={
+            "action": "publish",
+            "title": "Campus gaming check",
+            "pitch_summary": "Testing weekend gaming lounge.",
+            "target_responses": 10,
+            "questions": [
+                {"id": draft["questions"][0]["id"], "position": 1, "text": "Do you game on PC or PS5?", "question_type": "yes_or_no", "purpose": "screening", "screen_out": True, "positive_options": ["Yes"]},
+                {"id": draft["questions"][1]["id"], "position": 2, "text": "How bad is lag at cafes today?", "question_type": "rating_1_5", "purpose": "pain", "positive_options": ["4", "5"]},
+                {"id": draft["questions"][2]["id"], "position": 3, "text": "Would ₹250 per session feel fair?", "question_type": "single_choice", "purpose": "price", "options": ["Yes, fair", "Too high"], "positive_options": ["Yes, fair"]},
+                {"id": draft["questions"][3]["id"], "position": 4, "text": "Any feature wishlist?", "question_type": "short_text", "purpose": "extra", "required": False},
+            ],
+        },
+    ).json()
+    assert pub_state["lifecycle_state"] == "published"
+    token = pub_state["share_token"]
+    seller_token = pub_state["seller_token"]
+
+    # Verify seller link serves seller side
+    assert client.get(f"/api/public/tests/{seller_token}").json()["side"] == "seller"
+
+    q_ids = [q["id"] for q in pub_state["questions"]]
+
+    # Screened-out response ("No" on Q1) does not count toward valid responses
+    so = client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "d-so"},
+        json={"consent": True, "answers": [{"question_id": q_ids[0], "answer_text": "No"}]},
+    ).json()
+    assert so["screened_out"] is True
+
+    # Valid stranger from whatsapp
+    client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "d-wa"},
+        json={
+            "consent": True,
+            "source": "whatsapp",
+            "contact": "9876543210",
+            "is_friend": False,
+            "duration_seconds": 45,
+            "booking_requested": True,
+            "booking_slot": "Weekend evening",
+            "answers": [
+                {"question_id": q_ids[0], "answer_text": "Yes"},
+                {"question_id": q_ids[1], "answer_text": "5"},
+                {"question_id": q_ids[2], "answer_text": "Yes, fair"},
+                {"question_id": q_ids[3], "answer_text": "Faster fiber internet and AC booths"},
+            ],
+        },
+    )
+
+    # Duplicate contact rejected
+    dup_c = client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "d-other-dev"},
+        json={"consent": True, "contact": "9876543210", "answers": [{"question_id": q_ids[0], "answer_text": "Yes"}]},
+    )
+    assert dup_c.status_code == 409
+
+    # Friend response from college
+    client.post(
+        f"/api/public/tests/{token}",
+        headers={"X-Device-Id": "d-fr"},
+        json={
+            "consent": True,
+            "source": "college",
+            "is_friend": True,
+            "answers": [
+                {"question_id": q_ids[0], "answer_text": "Yes"},
+                {"question_id": q_ids[1], "answer_text": "3"},
+                {"question_id": q_ids[2], "answer_text": "Too high"},
+                {"question_id": q_ids[3], "answer_text": "Lower price for students"},
+            ],
+        },
+    )
+
+    # 3. Collecting state + friend filter + rating average
+    col = client.get(f"/api/ideas/{i}/tests/results", headers=h).json()
+    assert col["lifecycle_state"] == "collecting"
+    assert col["valid_responses_count"] == 2
+    assert col["screened_out_count"] == 1
+    assert col["friends_count"] == 1
+    assert col["slot_bookings_count"] == 1
+    assert col["question_stats"][1]["rating_average"] == 4.0
+
+    no_friends = client.get(f"/api/ideas/{i}/tests/results?exclude_friends=true", headers=h).json()
+    assert no_friends["valid_responses_count"] == 1
+    assert no_friends["question_stats"][1]["rating_average"] == 5.0
+
+    # AI summarize deterministic fallback + CSV export + close
+    summ = client.post(f"/api/ideas/{i}/tests/ai-summarize", headers=h).json()
+    assert summ["total_answers"] == 2
+    assert len(summ["themes"]) >= 1
+
+    csv_res = client.get(f"/api/ideas/{i}/tests/export.csv", headers=h)
+    assert csv_res.status_code == 200
+    assert "9876543210" in csv_res.text
+
+    # 4. Close + 5. Skip/Save
+    closed = client.post(f"/api/ideas/{i}/tests/close", headers=h).json()
+    assert closed["lifecycle_state"] == "closed"
+
+    skipped = client.post(f"/api/ideas/{i}/tests/skip", headers=h).json()
+    assert skipped["skipped"] is True

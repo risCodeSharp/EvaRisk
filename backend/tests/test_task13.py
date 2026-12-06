@@ -8,11 +8,12 @@ def test_settings_password_verification_and_reset_flow(client):
     assert me["email_verified"] is False
     assert me["language"] == "en"
 
-    # Update profile & language
-    upd = client.put("/api/auth/settings", headers=h, json={"name": "Asha Updated", "language": "hi"})
+    # Update profile (English only)
+    upd = client.put("/api/auth/settings", headers=h, json={"name": "Asha Updated", "language": "en"})
     assert upd.status_code == 200
     assert upd.json()["name"] == "Asha Updated"
-    assert upd.json()["language"] == "hi"
+    assert upd.json()["language"] == "en"
+    assert client.put("/api/auth/settings", headers=h, json={"name": "Asha", "language": "hi"}).status_code == 422
 
     # Email verification
     req_v = client.post("/api/auth/request-verification", headers=h)

@@ -108,3 +108,40 @@ def calculate_pricing(
         cash_needed=cash_needed,
         timeline=timeline,
     )
+
+
+def calculate_sensitivity(
+    final_price: float,
+    cost_per_unit: float,
+    fixed_monthly_cost: float,
+    monthly_growth: float,
+    startup_total: float,
+) -> list[dict]:
+    """Compute Best, Realistic, -50% growth, +20% fixed cost, and Worst-case runway scenarios."""
+    scenarios = [
+        ("best", "Best case", "+25% growth, -10% fixed cost", monthly_growth * 1.25, fixed_monthly_cost * 0.90),
+        ("realistic", "Realistic (yours)", "Your current numbers", monthly_growth, fixed_monthly_cost),
+        ("slow_growth", "50% lower growth", "Customer growth halved", max(0.1, monthly_growth * 0.50), fixed_monthly_cost),
+        ("higher_cost", "20% higher fixed cost", "Fixed monthly cost +20%", monthly_growth, fixed_monthly_cost * 1.20),
+        ("worst", "Worst case", "-50% growth & +20% fixed cost", max(0.1, monthly_growth * 0.50), fixed_monthly_cost * 1.20),
+    ]
+    out = []
+    for key, label, note, growth_val, fixed_val in scenarios:
+        res = calculate_pricing(
+            final_price=final_price,
+            cost_per_unit=cost_per_unit,
+            fixed_monthly_cost=fixed_val,
+            monthly_growth=growth_val,
+            startup_total=startup_total,
+        )
+        out.append({
+            "key": key,
+            "label": label,
+            "note": note,
+            "impossible": res.impossible,
+            "break_even_units": res.break_even_units,
+            "first_profit_month": res.first_profit_month,
+            "payback_month": res.payback_month,
+            "cash_needed": res.cash_needed,
+        })
+    return out

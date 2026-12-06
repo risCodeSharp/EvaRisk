@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -17,6 +17,8 @@ class StartupCostItemIn(BaseModel):
 
 class PricingIn(BaseModel):
     quality_option: Literal["budget", "standard", "premium"] = "standard"
+    pricing_model: Optional[str] = Field(None, max_length=32)
+    model_extras: Optional[dict[str, Any]] = None
     final_price: float = Field(..., gt=0, le=100_000_000)
     cost_per_unit: float = Field(..., ge=0, le=100_000_000)
     fixed_monthly_cost: float = Field(0, ge=0, le=100_000_000)
@@ -31,10 +33,23 @@ class MonthPointOut(BaseModel):
     cumulative_net: float
 
 
+class SensitivityCaseOut(BaseModel):
+    key: str
+    label: str
+    note: str
+    impossible: bool
+    break_even_units: Optional[int] = None
+    first_profit_month: Optional[int] = None
+    payback_month: Optional[int] = None
+    cash_needed: Optional[float] = None
+
+
 class PricingOut(BaseModel):
     has_saved_plan: bool
     id: Optional[int] = None
     quality_option: str
+    pricing_model: Optional[str] = None
+    model_extras: Optional[dict[str, Any]] = None
     final_price: float
     cost_per_unit: float
     fixed_monthly_cost: float
@@ -49,6 +64,88 @@ class PricingOut(BaseModel):
     payback_month: Optional[int] = None
     cash_needed: Optional[float] = None
     timeline: list[MonthPointOut] = []
+    sensitivity: list[SensitivityCaseOut] = []
     step3b_startup_items: list[StartupCostItemIn] = []
     step3b_monthly_cost: float = 0
+    step2_price: Optional[float] = None
+    step2_cost_per_unit: Optional[float] = None
+    step2_budget: Optional[float] = None
+    step2_customers_per_month: Optional[float] = None
+    step2_buy_share: Optional[float] = None
+    step2_market_price: Optional[float] = None
     created_at: Optional[datetime] = None
+
+
+class AiPriceOfferItemOut(BaseModel):
+    name: str
+    price: float
+    cost_per_unit: float
+    billing: str = ""
+    summary: str = ""
+    units_per_pack: Optional[int] = None
+    take_rate_pct: Optional[float] = None
+
+
+class AiRecommendedModelOut(BaseModel):
+    kind: Literal[
+        "tiers",
+        "products",
+        "license",
+        "projects",
+        "services",
+        "usage",
+        "rental",
+        "commission",
+    ]
+    reason: str = ""
+
+
+class AiQualityTierOut(BaseModel):
+    key: Literal["budget", "standard", "premium"]
+    label: str
+    desc: str
+    price: float
+    cost: float
+
+
+class AiStartupCostItemOut(BaseModel):
+    item: str
+    amount: float
+
+
+class AiPricingSuggestIn(BaseModel):
+    preferred_kind: Optional[
+        Literal[
+            "tiers",
+            "products",
+            "license",
+            "projects",
+            "services",
+            "usage",
+            "rental",
+            "commission",
+        ]
+    ] = None
+
+
+class AiPricingSuggestOut(BaseModel):
+    available: bool
+    model: str = ""
+    message: str = ""
+    model_kind: Literal[
+        "tiers",
+        "products",
+        "license",
+        "projects",
+        "services",
+        "usage",
+        "rental",
+        "commission",
+    ] = "tiers"
+    offers: list[AiPriceOfferItemOut] = []
+    quality_options: list[AiQualityTierOut] = []
+    startup_items: list[AiStartupCostItemOut] = []
+    suggested_fixed_monthly_cost: Optional[float] = None
+    suggested_monthly_growth: Optional[int] = None
+    capacity_per_month: Optional[int] = None
+    recommended_models: list[AiRecommendedModelOut] = []

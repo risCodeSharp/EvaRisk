@@ -4,7 +4,7 @@ from math import ceil, floor
 from typing import Optional
 
 RULES = {
-    "weights": {"margin": 0.25, "demand": 0.20, "competition": 0.15,
+    "weights": {"margin": 0.30, "demand": 0.15, "competition": 0.15,
                 "affordability": 0.20, "proof": 0.20},
     "defaults": {"margin": 40, "demand": 40, "competition": 40,
                  "affordability": 40, "proof": 30},
@@ -12,11 +12,26 @@ RULES = {
     "proof_scores": {"idea": 20, "talked": 55, "prototype": 80, "paying": 95},
     "base_needed": 100_000,
     "per_customer": 60,
+    "digital_base_needed": 35_000,
+    "digital_per_customer": 25,
     "flag_penalty_each": 8,
     "flag_penalty_max": 30,
     "market_price_sample": 180,
     "bands": [20, 40, 60, 75, 90],
 }
+
+DIGITAL_TYPES = {"app or software", "education", "media", "saas"}
+
+
+def is_lean_digital_idea(
+    business_type: Optional[str] = None,
+    reach: Optional[str] = None,
+    revenue_model: Optional[str] = None,
+) -> bool:
+    bt = (business_type or "").strip().lower()
+    rc = (reach or "").strip().lower()
+    rm = (revenue_model or "").strip().lower()
+    return bt in DIGITAL_TYPES or "online" in rc or "subscription" in rm or "software" in rm
 
 BAND_NAMES = ["Impossible", "Unlikely", "Possible", "Promising", "Strong", "Max success"]
 
@@ -30,6 +45,7 @@ class PotentialInput:
     buy_share: Optional[float] = None      # percent 0-100
     competition: Optional[str] = None      # none | few | many | giant | None (not sure)
     proof: Optional[str] = None            # idea | talked | prototype | paying | None
+    is_lean_digital: bool = False
 
 
 @dataclass
@@ -77,14 +93,20 @@ def competition_score(competition, rules=RULES):
     return rules["competition_scores"].get(competition, rules["defaults"]["competition"])
 
 
-def money_needed(customers, rules=RULES):
-    return rules["base_needed"] + rules["per_customer"] * (customers or 0)
+def money_needed(customers, rules=RULES, is_lean_digital=False):
+    if is_lean_digital:
+        base = rules.get("digital_base_needed", 35_000)
+        per = rules.get("digital_per_customer", 25)
+    else:
+        base = rules["base_needed"]
+        per = rules["per_customer"]
+    return base + per * (customers or 0)
 
 
-def affordability_score(budget, customers, rules=RULES):
+def affordability_score(budget, customers, rules=RULES, is_lean_digital=False):
     if budget is None or customers is None:
         return rules["defaults"]["affordability"]
-    needed = money_needed(customers, rules)
+    needed = money_needed(customers, rules, is_lean_digital=is_lean_digital)
     if budget >= needed:
         return 90
     return max(5, 90 * budget / needed)
@@ -102,16 +124,26 @@ def band_for(score, rules=RULES):
 def reality_flags(inp, market_price=None, rules=RULES):
     flags = []
     market = market_price if market_price is not None else rules["market_price_sample"]
+    gross_margin = (
+        (inp.price - inp.cost_per_unit) / inp.price
+        if inp.price is not None and inp.cost_per_unit is not None and inp.price > 0
+        else None
+    )
+    sustainable_discount = (
+        gross_margin is not None
+        and gross_margin >= 0.65
+        and inp.price >= market * 0.35
+    )
 
     if inp.price is not None and inp.cost_per_unit is not None and inp.price <= inp.cost_per_unit:
         flags.append(Flag("PRICE_BELOW_COST", "Price is at or below cost."))
-    if inp.price is not None and inp.price < market / 2:
+    if inp.price is not None and inp.price < market / 2 and not sustainable_discount:
         flags.append(Flag("PRICE_FAR_BELOW_MARKET", "Price is under half the typical market price."))
     if inp.buy_share is not None and inp.buy_share > 60:
         flags.append(Flag("BUY_SHARE_TOO_HIGH",
                           "More than 60% expected to buy. First tests usually show 5% to 20%."))
     if inp.budget is not None and inp.customers_per_month is not None:
-        if money_needed(inp.customers_per_month, rules) > 2 * inp.budget:
+        if money_needed(inp.customers_per_month, rules, is_lean_digital=inp.is_lean_digital) > 2 * inp.budget:
             flags.append(Flag("BUDGET_TOO_LOW", "Money needed is more than double the budget."))
     if inp.competition == "none":
         flags.append(Flag("NO_COMPETITION", "No competitors often means no proven demand."))
@@ -140,7 +172,12 @@ def score_potential(inp, market_price=None, rules=RULES):
         "margin": margin_score(inp.price, inp.cost_per_unit, rules),
         "demand": demand_score(inp.buy_share, rules),
         "competition": competition_score(inp.competition, rules),
-        "affordability": affordability_score(inp.budget, inp.customers_per_month, rules),
+        "affordability": affordability_score(
+            inp.budget,
+            inp.customers_per_month,
+            rules,
+            is_lean_digital=inp.is_lean_digital,
+        ),
         "proof": proof_score(inp.proof, rules),
     }
     weighted = sum(dims[name] * rules["weights"][name] for name in dims)

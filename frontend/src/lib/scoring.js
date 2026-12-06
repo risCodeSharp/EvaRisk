@@ -1,21 +1,38 @@
 // Frontend mirror of backend/app/services/scoring.py so the score updates while you type.
 // The backend is the source of truth. Keep both in step (requirements section 20.3).
 export const RULES = {
-  weights: { margin: 0.25, demand: 0.2, competition: 0.15, affordability: 0.2, proof: 0.2 },
+  weights: { margin: 0.3, demand: 0.15, competition: 0.15, affordability: 0.2, proof: 0.2 },
   defaults: { margin: 40, demand: 40, competition: 40, affordability: 40, proof: 30 },
   competitionScores: { none: 55, few: 75, many: 45, giant: 25 },
   proofScores: { idea: 20, talked: 55, prototype: 80, paying: 95 },
   baseNeeded: 100000,
   perCustomer: 60,
+  digitalBaseNeeded: 35000,
+  digitalPerCustomer: 25,
   flagPenaltyEach: 8,
   flagPenaltyMax: 30,
   marketPriceSample: 180,
   bands: [20, 40, 60, 75, 90],
 };
 
+const DIGITAL_TYPES = new Set(["app or software", "education", "media", "saas"]);
+
+export function isLeanDigitalIdea(idea) {
+  if (!idea) return false;
+  const bt = (idea.business_type || "").trim().toLowerCase();
+  const rc = (idea.reach || "").trim().toLowerCase();
+  const rm = (idea.revenue_model || "").trim().toLowerCase();
+  return (
+    DIGITAL_TYPES.has(bt) ||
+    rc.includes("online") ||
+    rm.includes("subscription") ||
+    rm.includes("software")
+  );
+}
+
 export const BAND_NAMES = ["Impossible", "Unlikely", "Possible", "Promising", "Strong", "Max success"];
 // Section 20.2: colours and widths of the six-band scale
-export const BAND_COLORS = ["#C0463A", "#D9772B", "#E0B03A", "#9DBB5A", "#4E9A6B", "#2F6F5E"];
+export const BAND_COLORS = ["#DC2626", "#EA580C", "#D97706", "#65A30D", "#22C55E", "#16A34A"];
 export const BAND_WIDTHS = [20, 20, 20, 15, 15, 10];
 
 const has = (v) => v !== null && v !== undefined;
@@ -23,7 +40,9 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const roundHalfUp = (x) => Math.floor(x + 0.5);
 const round1 = (x) => Math.round(x * 10) / 10;
 
-export const moneyNeeded = (customers) => RULES.baseNeeded + RULES.perCustomer * (customers || 0);
+export const moneyNeeded = (customers, isLeanDigital = false) =>
+  (isLeanDigital ? RULES.digitalBaseNeeded : RULES.baseNeeded) +
+  (isLeanDigital ? RULES.digitalPerCustomer : RULES.perCustomer) * (customers || 0);
 
 export function bandIndex(score) {
   return RULES.bands.filter((edge) => score >= edge).length;
@@ -48,7 +67,7 @@ export function scorePotential(inp, marketPrice = null) {
 
   let affordability = R.defaults.affordability;
   if (has(inp.budget) && has(inp.customers)) {
-    const needed = moneyNeeded(inp.customers);
+    const needed = moneyNeeded(inp.customers, Boolean(inp.isLeanDigital ?? inp.is_lean_digital));
     affordability = inp.budget >= needed ? 90 : Math.max(5, (90 * inp.budget) / needed);
   }
 
@@ -58,14 +77,19 @@ export function scorePotential(inp, marketPrice = null) {
   const weighted = Object.keys(dims).reduce((sum, k) => sum + dims[k] * R.weights[k], 0);
 
   const market = marketPrice ?? R.marketPriceSample;
+  const grossMargin =
+    has(inp.price) && has(inp.cost) && inp.price > 0 ? (inp.price - inp.cost) / inp.price : null;
+  const sustainableDiscount =
+    grossMargin !== null && grossMargin >= 0.65 && inp.price >= market * 0.35;
+
   const flags = [];
   if (has(inp.price) && has(inp.cost) && inp.price <= inp.cost)
     flags.push({ code: "PRICE_BELOW_COST", message: "Price is at or below cost." });
-  if (has(inp.price) && inp.price < market / 2)
+  if (has(inp.price) && inp.price < market / 2 && !sustainableDiscount)
     flags.push({ code: "PRICE_FAR_BELOW_MARKET", message: "Price is under half the typical market price." });
   if (has(inp.buyShare) && inp.buyShare > 60)
     flags.push({ code: "BUY_SHARE_TOO_HIGH", message: "More than 60% expected to buy. First tests usually show 5% to 20%." });
-  if (has(inp.budget) && has(inp.customers) && moneyNeeded(inp.customers) > 2 * inp.budget)
+  if (has(inp.budget) && has(inp.customers) && moneyNeeded(inp.customers, Boolean(inp.isLeanDigital ?? inp.is_lean_digital)) > 2 * inp.budget)
     flags.push({ code: "BUDGET_TOO_LOW", message: "Money needed is more than double the budget." });
   if (inp.competition === "none")
     flags.push({ code: "NO_COMPETITION", message: "No competitors often means no proven demand." });

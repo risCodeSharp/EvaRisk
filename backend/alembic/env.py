@@ -16,7 +16,7 @@ if config.config_file_name is not None:
 
 from app.database import Base
 from app.config import DATABASE_URL
-from app.models import User, Idea, Draft
+import app.models  # noqa: F401
 
 target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", DATABASE_URL)

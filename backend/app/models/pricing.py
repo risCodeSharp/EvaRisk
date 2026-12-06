@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
-from sqlalchemy import String, Integer, Float, ForeignKey, DateTime
+from sqlalchemy import String, Integer, Float, ForeignKey, DateTime, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -20,6 +20,8 @@ class PricingPlan(Base):
         ForeignKey("ideas.id", ondelete="CASCADE"), index=True
     )
     quality_option: Mapped[str] = mapped_column(String(20), default="standard")
+    pricing_model: Mapped[Optional[str]] = mapped_column(String(32))
+    model_extras: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)
     final_price: Mapped[float] = mapped_column(Float)
     cost_per_unit: Mapped[float] = mapped_column(Float)
     fixed_monthly_cost: Mapped[float] = mapped_column(Float, default=0)
@@ -44,3 +46,18 @@ class StartupCost(Base):
     item: Mapped[str] = mapped_column(String(120))
     amount: Mapped[float] = mapped_column(Float, default=0)
     source: Mapped[str] = mapped_column(String(40), default="Owner")
+
+
+class OperatingExpense(Base):
+    """Monthly office rent, team salary & requirements, server, and other costs before Test."""
+    __tablename__ = "operating_expenses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    idea_id: Mapped[int] = mapped_column(
+        ForeignKey("ideas.id", ondelete="CASCADE"), index=True
+    )
+    category: Mapped[str] = mapped_column(String(32))  # rent | team | server | other
+    name: Mapped[str] = mapped_column(String(120))
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    unit_cost: Mapped[float] = mapped_column(Float, default=0)
+    requirement: Mapped[Optional[str]] = mapped_column(String(240))

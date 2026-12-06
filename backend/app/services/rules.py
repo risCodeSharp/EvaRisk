@@ -52,6 +52,12 @@ def get_active_rule_version(db: Session) -> tuple[RuleVersion, dict]:
         loaded = json.loads(row.parameters_json)
     except json.JSONDecodeError:
         loaded = default_parameters()
+    if row.name == "starting-values":
+        fresh = default_parameters()
+        if loaded != fresh:
+            row.parameters_json = json.dumps(fresh)
+            db.commit()
+            loaded = fresh
     return row, loaded
 
 
