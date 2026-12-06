@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Check, Globe } from "lucide-react";
+import { AlertTriangle, Check, Globe } from "lucide-react";
 import { api, upload } from "../lib/api";
 import {
   BUSINESS_TYPES, REVENUE_MODELS, AREA_TYPES, REACHES, REQUIRED,
@@ -8,6 +8,13 @@ import {
   TEXT, SPEECH_LANG, EXAMPLES, SIMILAR, locationNotes,
 } from "../lib/options";
 import { clarity } from "../lib/clarity";
+import {
+  ALERT_DANGER,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CHIP_SELECTED,
+  CHIP_UNSELECTED,
+} from "../lib/semanticTokens";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 
@@ -18,9 +25,9 @@ const FIELDS = [
 ];
 const EMPTY = Object.fromEntries(FIELDS.map((f) => [f, ""]));
 const MAX_FILE = 5 * 1024 * 1024;
-const box = "mt-1.5 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 py-2 text-sm text-[#171717] placeholder:text-[#A3A3A3] transition-colors focus:border-[#DC2626]";
-const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
-const CLARITY_COLOR = { Vague: "#DC2626", Okay: "#D97706", Clear: "#16A34A" };
+const box = "mt-1.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)]";
+const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const CLARITY_COLOR = { Vague: "var(--danger)", Okay: "var(--warning)", Clear: "var(--success)" };
 
 function Chips({ options, value, onPick }) {
   return (
@@ -33,10 +40,8 @@ function Chips({ options, value, onPick }) {
             type="button"
             aria-pressed={selected}
             onClick={() => onPick(o)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 focus-visible:ring-offset-2 ${
-              selected
-                ? "border-[#DC2626] bg-[#DC2626] font-semibold text-white"
-                : "border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF] hover:bg-[#F9FAFB]"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+              selected ? CHIP_SELECTED : CHIP_UNSELECTED
             }`}
           >
             {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -220,7 +225,7 @@ export default function Idea() {
   };
 
   if (error && !form) return <StepError id={id} current={1} error={error} />;
-  if (!form) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!form) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
 
   const revenueOptions = REVENUE_MODELS[form.business_type] || [];
   const hints = clarity(form);
@@ -234,70 +239,70 @@ export default function Idea() {
         <StepBar id={id} current={1} />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#171717]">{t.title}</h1>
-            <p className="mt-1 text-sm text-[#737373]">{t.subtitle}</p>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{t.title}</h1>
+            <p className="mt-1 text-sm text-[var(--muted)]">{t.subtitle}</p>
           </div>
         </div>
 
-        <label className="block text-sm font-medium text-[#171717]">Idea name (optional)
+        <label className="block text-sm font-medium text-[var(--text)]">Idea name (optional)
           <input className={box} value={form.title} onChange={set("title")}
             maxLength={120} placeholder="Untitled idea" />
         </label>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[#171717]">What kind of business is it?</p>
+          <p className="mb-2 text-sm font-medium text-[var(--text)]">What kind of business is it?</p>
           <Chips options={BUSINESS_TYPES} value={form.business_type} onPick={pickType} />
           <button type="button" onClick={useExample} disabled={!form.business_type}
-            className="mt-2.5 inline-flex items-center text-xs font-semibold text-[#DC2626] hover:text-[#991B1B] hover:underline disabled:text-[#A3A3A3] disabled:no-underline">
+            className="mt-2.5 inline-flex items-center text-xs font-semibold text-[var(--brand)] hover:text-[var(--brand-hover)] hover:underline disabled:text-[var(--muted)] disabled:no-underline">
             {form.business_type ? "Use an example" : "Choose a type to use an example"}
           </button>
         </div>
 
         <div>
           <div className="flex items-center justify-between">
-            <label htmlFor="idea" className="text-sm font-medium text-[#171717]">Your idea (15 to 1000 characters) *</label>
+            <label htmlFor="idea" className="text-sm font-medium text-[var(--text)]">Your idea (15 to 1000 characters) *</label>
             <button type="button" onClick={toggleVoice}
-              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors ${listening ? "border-[#DC2626] bg-[#FEE2E2] text-[#991B1B]" : "border-[#E5E5E5] bg-white text-[#525252] hover:bg-[#FAFAFA]"}`}>
+              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors ${listening ? "border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--text)]"}`}>
               {listening ? "Stop listening" : "🎤 Speak"}
             </button>
           </div>
           <textarea id="idea" className={box} rows={3} maxLength={1000}
             placeholder="Describe what you sell, how often customers buy, and what makes it worth paying for..."
             value={form.idea_text} onChange={set("idea_text")} />
-          <div className="mt-1 flex justify-between text-xs text-[#737373]">
-            <span className="text-[#D97706]">{voiceMsg}</span>
+          <div className="mt-1 flex justify-between text-xs text-[var(--muted)]">
+            <span className="text-[var(--warning)]">{voiceMsg}</span>
             <span>{form.idea_text.length} / 1000</span>
           </div>
         </div>
 
-        <label className="block text-sm font-medium text-[#171717]">Who is it for? *
+        <label className="block text-sm font-medium text-[var(--text)]">Who is it for? *
           <input className={box} value={form.who_for} onChange={set("who_for")}
             placeholder="e.g. clinic owners, college students, busy families" />
         </label>
-        <label className="block text-sm font-medium text-[#171717]">What problem does it solve? *
+        <label className="block text-sm font-medium text-[var(--text)]">What problem does it solve? *
           <textarea className={box} rows={2} value={form.problem} onChange={set("problem")}
             placeholder="e.g. Busy working professionals struggle to find fresh, healthy home-style lunches daily" />
         </label>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[#171717]">How will you earn money? *</p>
+          <p className="mb-2 text-sm font-medium text-[var(--text)]">How will you earn money? *</p>
           {revenueOptions.length === 0 ? (
-            <p className="text-sm text-[#737373]">Choose a business type first.</p>
+            <p className="text-sm text-[var(--muted)]">Choose a business type first.</p>
           ) : (
             <Chips options={revenueOptions} value={form.revenue_model} onPick={pick("revenue_model")} />
           )}
         </div>
 
         <div className={card + " space-y-4"}>
-          <p className="text-sm font-semibold text-[#171717]">Where you sell & rough price</p>
+          <p className="text-sm font-semibold text-[var(--text)]">Where you sell & rough price</p>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Customer reach</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Customer reach</p>
             <Chips options={REACHES} value={form.reach} onPick={pick("reach")} />
           </div>
 
           {isOnlineOnly ? (
-            <div className="flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-3.5 py-2.5 text-xs text-[#991B1B]">
-              <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+            <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--page)] px-3.5 py-2.5 text-xs text-[var(--text)]">
+              <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
               <span>
                 <b>Online anywhere selected</b> — no fixed city, state, or local area type is required.
               </span>
@@ -305,7 +310,7 @@ export default function Idea() {
           ) : isMultiCity ? (
             <div className="space-y-3">
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-[#171717]">Cities / hubs *
+                <label className="block text-sm font-medium text-[var(--text)]">Cities / hubs *
                   <input
                     className={box}
                     value={form.city}
@@ -314,7 +319,7 @@ export default function Idea() {
                     placeholder="e.g. Pune, Nashik, Kolhapur"
                   />
                 </label>
-                <label className="block text-sm font-medium text-[#171717]">Region or states (optional)
+                <label className="block text-sm font-medium text-[var(--text)]">Region or states (optional)
                   <input
                     className={box}
                     value={form.state}
@@ -324,13 +329,13 @@ export default function Idea() {
                   />
                 </label>
               </div>
-              <p className="text-xs text-[#737373]">
+              <p className="text-xs text-[var(--muted)]">
                 Serving multiple cities — list the starting cities you plan to cover (area type not needed).
               </p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium text-[#171717]">City *
+              <label className="block text-sm font-medium text-[var(--text)]">City *
                 <input
                   className={box}
                   value={form.city}
@@ -339,7 +344,7 @@ export default function Idea() {
                   placeholder="e.g. Pune"
                 />
               </label>
-              <label className="block text-sm font-medium text-[#171717]">State
+              <label className="block text-sm font-medium text-[var(--text)]">State
                 <input
                   className={box}
                   value={form.state}
@@ -349,13 +354,13 @@ export default function Idea() {
                 />
               </label>
               <div className="sm:col-span-2">
-                <p className="mb-2 text-sm font-medium text-[#525252]">Area type</p>
+                <p className="mb-2 text-sm font-medium text-[var(--muted)]">Area type</p>
                 <Chips options={AREA_TYPES} value={form.area_type} onPick={pick("area_type")} />
               </div>
             </div>
           )}
 
-          <label className="block text-sm font-medium text-[#171717] sm:max-w-xs">Rough price per sale (₹)
+          <label className="block text-sm font-medium text-[var(--text)] sm:max-w-xs">Rough price per sale (₹)
             <input type="number" min="0" className={box}
               placeholder="e.g. 180 or 799"
               value={form.rough_price} onChange={set("rough_price")} />
@@ -363,106 +368,113 @@ export default function Idea() {
         </div>
 
         <div className={card + " space-y-4"}>
-          <p className="text-sm font-semibold text-[#171717]">About you and your resources (optional)</p>
+          <p className="text-sm font-semibold text-[var(--text)]">About you and your resources (optional)</p>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Experience in this field</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Experience in this field</p>
             <Chips options={EXPERIENCE} value={form.experience} onPick={pick("experience")} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Team</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Team</p>
             <Chips options={TEAMS} value={form.team} onPick={pick("team")} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Money you can put in (₹)</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Money you can put in (₹)</p>
             <Chips options={BUDGET_BANDS} value={form.budget_band} onPick={pick("budget_band")} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Hours per week</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Hours per week</p>
             <Chips options={HOURS} value={form.hours_band} onPick={pick("hours_band")} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-[#525252]">Where are you now?</p>
+            <p className="mb-2 text-sm font-medium text-[var(--muted)]">Where are you now?</p>
             <Chips options={STAGES} value={form.stage} onPick={pick("stage")} />
           </div>
         </div>
 
-        <label className="block text-sm font-medium text-[#171717]">Product or service details (optional)
+        <label className="block text-sm font-medium text-[var(--text)]">Product or service details (optional)
           <textarea className={box} rows={2} value={form.product_description}
             placeholder="e.g. Portion sizes, delivery schedule, key software features, or packages"
             onChange={set("product_description")} />
         </label>
 
         <div>
-          <p className="mb-1.5 text-sm font-medium text-[#171717]">Photos or documents (optional, up to 5 MB each)</p>
+          <p className="mb-1.5 text-sm font-medium text-[var(--text)]">Photos or documents (optional, up to 5 MB each)</p>
           <input type="file" multiple onChange={addFiles}
-            accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.txt" className="text-sm text-[#525252] file:mr-3 file:rounded-lg file:border file:border-[#E5E5E5] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#171717] hover:file:bg-[#FAFAFA]" />
-          {fileMsg && <p className="mt-1.5 text-sm text-[#DC2626]">{fileMsg}</p>}
+            accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.txt" className="text-sm text-[var(--muted)] file:mr-3 file:rounded-lg file:border file:border-[var(--border-subtle)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text)] hover:file:bg-[var(--page)]" />
+          {fileMsg && (
+            <p className={`mt-1.5 text-xs font-medium ${ALERT_DANGER}`}>
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{fileMsg}</span>
+            </p>
+          )}
           {files.length > 0 && (
             <ul className="mt-2 space-y-1.5 text-sm">
               {files.map((f) => (
-                <li key={f.id} className="flex items-center justify-between rounded-lg border border-[#E5E5E5] bg-white px-3 py-2">
-                  <span className="text-[#171717]">{f.file_name} <span className="text-[#737373]">({kb(f.size_bytes)})</span></span>
-                  <button className="text-xs font-semibold text-[#DC2626] hover:underline" onClick={() => removeFile(f.id)}>Remove</button>
+                <li key={f.id} className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2">
+                  <span className="text-[var(--text)]">{f.file_name} <span className="text-[var(--muted)]">({kb(f.size_bytes)})</span></span>
+                  <button className="text-xs font-medium text-[var(--muted)] hover:text-[var(--danger)] hover:underline" onClick={() => removeFile(f.id)}>Remove</button>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {error && <p className="text-sm font-medium text-[#DC2626]">{error}</p>}
+        {error && (
+          <div className={`text-sm font-medium ${ALERT_DANGER}`}>
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={save} disabled={busy}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50 disabled:opacity-50">
+          <button type="button" onClick={save} disabled={busy} className={BTN_SECONDARY}>
             {busy ? "Saving..." : "Save"}
           </button>
-          <button type="button" onClick={saveDraft} className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]">Save draft</button>
-          <button type="button" onClick={restoreDraft} disabled={!draftAt}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA] disabled:text-[#A3A3A3]">Restore saved draft</button>
-          <button type="button" onClick={clearForm} className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]">Clear form</button>
-          <span className="text-sm font-medium text-[#16A34A]">{msg}</span>
+          <button type="button" onClick={saveDraft} className={BTN_SECONDARY}>Save draft</button>
+          <button type="button" onClick={restoreDraft} disabled={!draftAt} className={BTN_SECONDARY}>Restore saved draft</button>
+          <button type="button" onClick={clearForm} className={BTN_SECONDARY}>Clear form</button>
+          <span className="text-sm font-medium text-[var(--success)]">{msg}</span>
           {clearedBackup && (
-            <button type="button" onClick={undoClear} className="text-sm font-semibold text-[#16A34A] underline">
+            <button type="button" onClick={undoClear} className="text-sm font-semibold text-[var(--success)] underline">
               Undo
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E5E5] pt-5">
-          <button onClick={() => nav("/ideas")} className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]">Back to ideas</button>
-          <button onClick={next} disabled={!allFilled || busy}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:bg-[#E5E5E5] disabled:text-[#A3A3A3] disabled:shadow-none">
+        <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-5">
+          <button onClick={() => nav("/ideas")} className={BTN_SECONDARY}>Back to ideas</button>
+          <button onClick={next} disabled={!allFilled || busy} className={BTN_PRIMARY}>
             {t.next}
           </button>
-          {!allFilled && <span className="text-sm text-[#737373]">Fill the {requiredList.length} required details to continue.</span>}
+          {!allFilled && <span className="text-sm text-[var(--muted)]">Fill the {requiredList.length} required details to continue.</span>}
         </div>
       </div>
 
       <aside className="h-fit space-y-4 md:sticky md:top-20">
         <div className={card}>
-          <p className="mb-2 text-sm font-semibold text-[#171717]">Your idea so far</p>
-          <p className="text-sm leading-relaxed text-[#525252]">
-            I want to start {/^[aeiou]/i.test(form.business_type || "") ? "an" : "a"} <b className="text-[#171717]">{form.business_type || "[business type]"}</b> business{" "}
-            {isOnlineOnly ? <b className="text-[#171717]">online anywhere</b> : isMultiCity ? <>across <b className="text-[#171717]">{place || "[cities]"}</b></> : <>in <b className="text-[#171717]">{place || "[city]"}</b></>} for{" "}
-            <b className="text-[#171717]">{form.who_for.trim() || "[who it is for]"}</b>, who struggle with{" "}
-            <b className="text-[#171717]">{form.problem.trim().replace(/\.+$/, "") || "[a problem]"}</b>. I will earn money through{" "}
-            <b className="text-[#171717]">{form.revenue_model ? form.revenue_model.toLowerCase() : "[how you earn]"}</b>
-            {form.rough_price !== "" && <> at about <b className="text-[#171717]">₹{form.rough_price}</b></>}.
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Your idea so far</p>
+          <p className="text-sm leading-relaxed text-[var(--muted)]">
+            I want to start {/^[aeiou]/i.test(form.business_type || "") ? "an" : "a"} <b className="text-[var(--text)]">{form.business_type || "[business type]"}</b> business{" "}
+            {isOnlineOnly ? <b className="text-[var(--text)]">online anywhere</b> : isMultiCity ? <>across <b className="text-[var(--text)]">{place || "[cities]"}</b></> : <>in <b className="text-[var(--text)]">{place || "[city]"}</b></>} for{" "}
+            <b className="text-[var(--text)]">{form.who_for.trim() || "[who it is for]"}</b>, who struggle with{" "}
+            <b className="text-[var(--text)]">{form.problem.trim().replace(/\.+$/, "") || "[a problem]"}</b>. I will earn money through{" "}
+            <b className="text-[var(--text)]">{form.revenue_model ? form.revenue_model.toLowerCase() : "[how you earn]"}</b>
+            {form.rough_price !== "" && <> at about <b className="text-[var(--text)]">₹{form.rough_price}</b></>}.
           </p>
         </div>
 
         <div className={card}>
           <div className="mb-2 flex justify-between text-sm font-semibold">
-            <span className="text-[#171717]">Required details</span>
-            <span className={allFilled ? "text-[#16A34A]" : "text-[#737373]"}>{filled} of {requiredList.length}</span>
+            <span className="text-[var(--text)]">Required details</span>
+            <span className={allFilled ? "text-[var(--success)]" : "text-[var(--muted)]"}>{filled} of {requiredList.length}</span>
           </div>
-          <div className="h-2 rounded-full bg-[#E5E5E5]">
-            <div className={`h-2 rounded-full transition-all ${allFilled ? "bg-[#16A34A]" : "bg-[#DC2626]"}`}
+          <div className="h-2 rounded-full bg-[var(--track)]">
+            <div className={`h-2 rounded-full transition-all ${allFilled ? "bg-[var(--success)]" : "bg-[var(--brand)]"}`}
               style={{ width: `${(filled / requiredList.length) * 100}%` }} />
           </div>
           <ul className="mt-3 space-y-1.5 text-sm">
             {status.map((s) => (
-              <li key={s.key} className={s.ok ? "font-medium text-[#16A34A]" : "text-[#737373]"}>
+              <li key={s.key} className={s.ok ? "font-medium text-[var(--success)]" : "text-[var(--muted)]"}>
                 {s.ok ? "✓" : "○"} {s.label}
               </li>
             ))}
@@ -471,34 +483,34 @@ export default function Idea() {
 
         <div className={card}>
           <div className="mb-2 flex justify-between text-sm font-semibold">
-            <span className="text-[#171717]">Idea clarity</span>
+            <span className="text-[var(--text)]">Idea clarity</span>
             <span style={{ color: CLARITY_COLOR[hints.level] }}>{hints.level}</span>
           </div>
           {form.idea_text.trim() === "" ? (
-            <p className="text-sm text-[#737373]">Type your idea and we will check how clear it is.</p>
+            <p className="text-sm text-[var(--muted)]">Type your idea and we will check how clear it is.</p>
           ) : hints.missing.length === 0 ? (
-            <p className="text-sm font-medium text-[#16A34A]">Your idea covers who, money, how often and detail.</p>
+            <p className="text-sm font-medium text-[var(--success)]">Your idea covers who, money, how often and detail.</p>
           ) : (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-[#737373]">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
               {hints.missing.map((m) => <li key={m.key}>{m.hint}</li>)}
             </ul>
           )}
         </div>
 
         <div className={card}>
-          <p className="mb-2 text-sm font-semibold text-[#171717]">Similar businesses to look up</p>
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Similar businesses to look up</p>
           {similar ? (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-[#737373]">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
               {similar.map((s) => <li key={s}>{s}</li>)}
             </ul>
           ) : (
-            <p className="text-sm text-[#737373]">Choose a business type to see examples.</p>
+            <p className="text-sm text-[var(--muted)]">Choose a business type to see examples.</p>
           )}
         </div>
 
         <div className={card}>
-          <p className="mb-2 text-sm font-semibold text-[#171717]">Location check</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-[#737373]">
+          <p className="mb-2 text-sm font-semibold text-[var(--text)]">Location check</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--muted)]">
             {notes.length ? notes.map((n) => <li key={n}>{n}</li>) : <li>Pick an area type and reach to see notes.</li>}
           </ul>
         </div>

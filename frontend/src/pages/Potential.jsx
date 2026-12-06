@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Globe, History, MapPin, RotateCcw, Save, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ExternalLink, Globe, History, MapPin, RotateCcw, Save, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import { scorePotential, isLeanDigitalIdea, defaultMarketPrice, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
+import {
+  ALERT_DANGER,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_SECONDARY_XS,
+  CHIP_SELECTED,
+  CHIP_UNSELECTED,
+} from "../lib/semanticTokens";
 
 function budgetBandToAmount(band) {
   const b = (band || "").toLowerCase();
@@ -33,9 +43,9 @@ const DIM_LABEL = {
   affordability: "Can you afford it", proof: "Proof so far",
 };
 
-const box = "mt-1.5 h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] transition-colors focus:border-[#DC2626]";
-const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
-const scoreColor = (s) => (s >= 70 ? "#16A34A" : s >= 45 ? "#D97706" : "#DC2626");
+const box = "mt-1.5 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)]";
+const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const scoreColor = (s) => (s >= 70 ? "var(--success)" : s >= 45 ? "var(--warning)" : "var(--danger)");
 
 const num = (s) => {
   if (s === "" || s === null || s === undefined) return null;
@@ -54,13 +64,23 @@ const medianOf = (vals) => {
 function Chips({ options, value, onPick }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {options.map(([label, v]) => (
-        <button key={v} type="button" onClick={() => onPick(value === v ? "" : v)}
-          className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-            value === v ? "border-[#DC2626] bg-[#FEE2E2] font-semibold text-[#991B1B]" : "border-[#E5E5E5] bg-white text-[#525252] hover:border-[#D4D4D4] hover:bg-[#FAFAFA] hover:text-[#171717]"}`}>
-          {label}
-        </button>
-      ))}
+      {options.map(([label, v]) => {
+        const selected = value === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onPick(selected ? "" : v)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+              selected ? CHIP_SELECTED : CHIP_UNSELECTED
+            }`}
+          >
+            {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            <span>{label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -365,7 +385,7 @@ export default function Potential() {
   };
 
   if (error && !form) return <StepError id={id} current={2} error={error} />;
-  if (!form) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!form) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
 
   const filledCount = 7 - r.unfilled.length;
 
@@ -378,20 +398,19 @@ export default function Potential() {
         activePrice={form.price}
         onSyncPrice={(p) => setForm((f) => ({ ...f, price: String(p) }))}
       />
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title}</p>
-      <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">How strong is the potential?</h1>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</p>
+      <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">How strong is the potential?</h1>
 
       <div className="grid gap-6 md:grid-cols-[1fr_1.3fr]">
         <div className="space-y-5">
           <div className={card}>
-            <p className="mb-2.5 text-sm font-semibold text-[#171717]">Try a scenario</p>
+            <p className="mb-2.5 text-sm font-semibold text-[var(--text)]">Try a scenario</p>
             <div className="flex flex-wrap gap-2">
               {Object.keys(SCENARIOS).map((name) => (
-                <button key={name} type="button" onClick={() => applyScenario(name)}
-                  className="inline-flex h-8 items-center rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA]">{name}</button>
+                <button key={name} type="button" onClick={() => applyScenario(name)} className={BTN_SECONDARY_SM}>{name}</button>
               ))}
             </div>
-            <p className="mt-3 text-xs text-[#737373]">
+            <p className="mt-3 text-xs text-[var(--muted)]">
               {leanDigital
                 ? "Online/digital calibration active: margin carries 30% weight and launch budget benchmark starts at ₹35,000 + ₹25/customer."
                 : "Profit margin carries 30% weight; saved price, cost, and customer estimates carry forward into Steps 3 and 5."}
@@ -399,29 +418,29 @@ export default function Potential() {
           </div>
 
           <div className={`${card} space-y-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
-                  <Sparkles className={`h-3.5 w-3.5 text-[#DC2626] ${aiLoading ? "animate-pulse" : ""}`} />
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                  <Sparkles className={`h-3.5 w-3.5 text-[var(--muted)] ${aiLoading ? "animate-pulse text-[var(--brand)]" : ""}`} aria-hidden="true" />
                   {aiLoading
                     ? "Loading suggested ranges..."
                     : aiRanges?.available
                     ? "Suggested ranges ready — drag sliders or type numbers."
                     : "Manual entry"}
                 </p>
-                {aiError && <p className="mt-0.5 text-[11px] text-[#DC2626]">{aiError}</p>}
+                {aiError && <p className="mt-0.5 text-[11px] text-[var(--danger)]">{aiError}</p>}
                 {aiRanges && !aiRanges.available && (
-                  <p className="mt-0.5 text-[11px] text-[#737373]">{aiRanges.message}</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">{aiRanges.message}</p>
                 )}
               </div>
               {!aiLoading && (
                 <button
                   type="button"
                   onClick={() => loadAiRanges({ forceRefresh: true, cacheKey: aiCacheKey })}
-                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#525252] hover:bg-[#FAFAFA] hover:text-[#171717]"
+                  className={BTN_SECONDARY_XS}
                   title="Refresh suggested ranges"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Refresh
                 </button>
               )}
@@ -435,8 +454,8 @@ export default function Potential() {
                 const outsideAi =
                   range && rawVal !== "" && Number.isFinite(numVal) && (numVal < range.min || numVal > range.max);
                 return (
-                  <div key={f.key} className={range ? "rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3" : ""}>
-                    <label className="block text-sm font-medium text-[#171717]">{f.label}
+                  <div key={f.key} className={range ? "rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3" : ""}>
+                    <label className="block text-sm font-medium text-[var(--text)]">{f.label}
                       <input
                         type="number"
                         min="0"
@@ -447,61 +466,66 @@ export default function Potential() {
                         onChange={set(f.key)}
                       />
                     </label>
-                    {range && (
+                    {range && (() => {
+                      const clamped = clampForSlider(rawVal, range);
+                      const pct = range.max > range.min ? Math.round(((clamped - range.min) / (range.max - range.min)) * 100) : 0;
+                      return (
                       <div className="mt-2">
                         <input
                           type="range"
                           min={range.min}
                           max={range.max}
                           step={range.step}
-                          value={clampForSlider(rawVal, range)}
+                          value={clamped}
                           onChange={set(f.key)}
                           aria-label={`${f.label} Gemini range slider`}
-                          className="w-full cursor-pointer accent-[#DC2626]"
+                          style={{ "--slider-pct": `${Math.max(0, Math.min(100, pct))}%` }}
+                          className="brand-slider mt-1 w-full"
                         />
-                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#737373]">
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
                           <span>Min: {range.min.toLocaleString()}</span>
                           <span>Max: {range.max.toLocaleString()}</span>
                         </div>
-                        {range.reason && <p className="mt-1 text-[11px] text-[#737373]">{range.reason}</p>}
+                        {range.reason && <p className="mt-1 text-[11px] text-[var(--muted)]">{range.reason}</p>}
                         {outsideAi && (
-                          <p className="mt-1 text-[11px] font-medium text-[#D97706]">
+                          <p className="mt-1 text-[11px] font-medium text-[var(--warning)]">
                             Manual override ({numVal.toLocaleString()}) is outside the Gemini slider bounds.
                           </p>
                         )}
                       </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}
             </div>
             <div>
-              <p className="mb-2 text-sm font-medium text-[#171717]">Competition</p>
+              <p className="mb-2 text-sm font-medium text-[var(--text)]">Competition</p>
               <Chips options={COMPETITION} value={form.competition} onPick={(v) => setForm((f) => ({ ...f, competition: v }))} />
             </div>
             <div>
-              <p className="mb-2 text-sm font-medium text-[#171717]">Proof so far</p>
+              <p className="mb-2 text-sm font-medium text-[var(--text)]">Proof so far</p>
               <Chips options={PROOF} value={form.proof} onPick={(v) => setForm((f) => ({ ...f, proof: v }))} />
             </div>
-            <p className="text-xs text-[#737373]">Empty inputs are allowed. They use a cautious default and lower the confidence.</p>
+            <p className="text-xs text-[var(--muted)]">Empty inputs are allowed. They use a cautious default and lower the confidence.</p>
           </div>
 
           <div className={`${card} space-y-4`}>
             <div>
-              <p className="text-sm font-semibold text-[#171717]">Typical market price (optional)</p>
-              <p className="mt-0.5 text-xs text-[#737373]">
+              <p className="text-sm font-semibold text-[var(--text)]">Typical market price (optional)</p>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
                 Used for the reality check “price under half the market”. Type one, check AI benchmarks by
                 location or online area, or paste a public shop link below.
               </p>
             </div>
 
-            <label className="block text-sm font-medium text-[#171717]">Typical market price (₹)
+            <label className="block text-sm font-medium text-[var(--text)]">Typical market price (₹)
               <input type="number" min="0" className={box}
                 placeholder={`e.g. ${defaultMarketPrice(ideaMeta?.business_type)}`}
                 value={marketPrice}
                 onChange={(e) => { const v = e.target.value; setMarketPrice(v); setMarketSource(v ? "Typed by owner" : ""); }} />
             </label>
-            <p className="text-xs text-[#737373]">
+            <p className="text-xs text-[var(--muted)]">
               {manualMarket
                 ? `Using ₹${manualMarket} (${marketSource || "Typed by owner"}).`
                 : step3Market
@@ -509,10 +533,10 @@ export default function Potential() {
                   : `Nothing set. A sample price of ₹${defaultMarketPrice(ideaMeta?.business_type)} is used until you add a real one.`}
             </p>
 
-            <div className="space-y-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+            <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
-                  <Sparkles className={`h-3.5 w-3.5 text-[#DC2626] ${aiMarketLoading ? "animate-pulse" : ""}`} />
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                  <Sparkles className={`h-3.5 w-3.5 text-[var(--muted)] ${aiMarketLoading ? "animate-pulse text-[var(--brand)]" : ""}`} aria-hidden="true" />
                   Market prices near you & online
                 </p>
               </div>
@@ -522,7 +546,7 @@ export default function Potential() {
                   type="text"
                   aria-label="Target location or online focus"
                   placeholder="Area or online focus (e.g. Pune, Mumbai, Online)"
-                  className="h-9 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-xs text-[#171717] focus:border-[#DC2626]"
+                  className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                   value={aiMarketArea}
                   onChange={(e) => setAiMarketArea(e.target.value)}
                 />
@@ -530,19 +554,19 @@ export default function Potential() {
                   type="button"
                   onClick={() => loadAiMarketPrices({ area: aiMarketArea, forceRefresh: true })}
                   disabled={aiMarketLoading}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#991B1B] disabled:opacity-60"
+                  className={BTN_PRIMARY_SM}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{aiMarketLoading ? "Finding prices..." : "Find AI prices"}</span>
                 </button>
               </div>
 
-              {aiMarketError && <p className="text-xs text-[#DC2626]">{aiMarketError}</p>}
+              {aiMarketError && <p className="text-xs text-[var(--danger)]">{aiMarketError}</p>}
               {aiMarketData && !aiMarketData.available && (
-                <p className="text-xs text-[#737373]">{aiMarketData.message}</p>
+                <p className="text-xs text-[var(--muted)]">{aiMarketData.message}</p>
               )}
               {aiMarketData?.available && aiMarketData.summary && (
-                <p className="text-xs text-[#525252]">{aiMarketData.summary}</p>
+                <p className="text-xs text-[var(--muted)]">{aiMarketData.summary}</p>
               )}
 
               {(aiMarketData?.items || []).length > 0 && (
@@ -553,29 +577,29 @@ export default function Potential() {
                       item.website ||
                       `https://www.google.com/search?q=${encodeURIComponent(`${item.name} ${item.location} official site`)}`;
                     return (
-                      <div key={`${item.name}-${idx}`} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[#E5E5E5] bg-white p-2.5">
+                      <div key={`${item.name}-${idx}`} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-2.5">
                         <label className="flex min-w-0 flex-1 items-start gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            className="mt-1 accent-[#DC2626]"
+                            className="mt-1 accent-[var(--brand)]"
                             checked={Boolean(aiMarketChecks[idx])}
                             onChange={() => setAiMarketChecks((prev) => prev.map((v, i) => (i === idx ? !v : v)))}
                           />
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-semibold text-[#171717]">{item.name}</span>
-                              <span className="text-xs font-bold text-[#DC2626]">₹{item.price.toLocaleString()}</span>
-                              {item.unit && <span className="text-[11px] text-[#737373]">/ {item.unit}</span>}
+                              <span className="text-xs font-semibold text-[var(--text)]">{item.name}</span>
+                              <span className="text-xs font-bold text-[var(--text)]">₹{item.price.toLocaleString()}</span>
+                              {item.unit && <span className="text-[11px] text-[var(--muted)]">/ {item.unit}</span>}
                               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                                isOnline ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#FAFAFA] border border-[#E5E5E5] text-[#525252]"
+                                isOnline ? "bg-[var(--accent-bg)] text-[var(--accent)]" : "bg-[var(--page)] border border-[var(--border-subtle)] text-[var(--muted)]"
                               }`}>
-                                {isOnline ? <Globe className="h-2.5 w-2.5" /> : <MapPin className="h-2.5 w-2.5" />}
+                                {isOnline ? <Globe className="h-2.5 w-2.5" aria-hidden="true" /> : <MapPin className="h-2.5 w-2.5" aria-hidden="true" />}
                                 {item.channel}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-[11px] text-[#737373]">
-                              <span className="font-medium text-[#525252]">Location:</span> {item.location} ·{" "}
-                              <span className="font-medium text-[#525252]">Serves:</span> {item.serving_area}
+                            <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                              <span className="font-medium text-[var(--text)]">Location:</span> {item.location} ·{" "}
+                              <span className="font-medium text-[var(--text)]">Serves:</span> {item.serving_area}
                             </p>
                           </div>
                         </label>
@@ -586,9 +610,9 @@ export default function Potential() {
                             rel="noreferrer"
                             title={item.website ? `Open ${item.name} official site` : `Search official site for ${item.name}`}
                             aria-label={`Open official site for ${item.name}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E5E5E5] text-[#737373] hover:border-[#DC2626] hover:bg-[#FEE2E2]/40 hover:text-[#DC2626]"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--text)]"
                           >
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                           </a>
                           <button
                             type="button"
@@ -596,7 +620,7 @@ export default function Potential() {
                               setMarketPrice(String(item.price));
                               setMarketSource(`${item.name} - ${item.serving_area}`.slice(0, 500));
                             }}
-                            className="h-7 rounded-md border border-[#E5E5E5] bg-white px-2.5 text-[11px] font-medium text-[#171717] hover:bg-[#FAFAFA]"
+                            className={BTN_SECONDARY_XS}
                           >
                             Use ₹{item.price}
                           </button>
@@ -610,7 +634,7 @@ export default function Potential() {
                       type="button"
                       onClick={applyAiMarketMedian}
                       disabled={!aiTypical}
-                      className="h-8 rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:bg-[#E5E5E5] disabled:text-[#A3A3A3]"
+                      className={BTN_PRIMARY_SM}
                     >
                       {aiTypical ? `Use ₹${aiTypical} as market price` : "Tick at least one price"}
                     </button>
@@ -618,7 +642,7 @@ export default function Potential() {
                       type="button"
                       disabled={!aiTypical}
                       onClick={() => setForm((f) => ({ ...f, price: String(aiTypical) }))}
-                      className="h-8 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#FAFAFA] disabled:text-[#A3A3A3]"
+                      className={BTN_SECONDARY_SM}
                     >
                       Set my price to this
                     </button>
@@ -629,29 +653,28 @@ export default function Potential() {
 
             <div className="flex gap-2">
               <input type="url" aria-label="Web page address" placeholder="https://example.com/product-page"
-                className="h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] focus:border-[#DC2626]"
+                className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] focus:border-[var(--brand)]"
                 value={url} onChange={(e) => setUrl(e.target.value)} />
-              <button type="button" onClick={readPage} disabled={looking || url.trim().length < 4}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-3.5 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50 disabled:opacity-50">
-                <Globe className="h-4 w-4" />
+              <button type="button" onClick={readPage} disabled={looking || url.trim().length < 4} className={BTN_SECONDARY}>
+                <Globe className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                 <span>{looking ? "Reading..." : "Read page"}</span>
               </button>
             </div>
-            {lookMsg && <p className="text-sm font-medium text-[#D97706]">{lookMsg}</p>}
+            {lookMsg && <p className="text-sm font-medium text-[var(--warning)]">{lookMsg}</p>}
 
             {reads.map((rd, ri) => (
-              <div key={rd.url} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-sm font-semibold text-[#171717]">{rd.title || "Web page"}</p>
-                <p className="mb-2 break-all text-xs text-[#737373]">
-                  <a className="text-[#DC2626] underline" href={rd.url} target="_blank" rel="noreferrer">{rd.url}</a>
+              <div key={rd.url} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-sm font-semibold text-[var(--text)]">{rd.title || "Web page"}</p>
+                <p className="mb-2 break-all text-xs text-[var(--muted)]">
+                  <a className="text-[var(--brand)] underline" href={rd.url} target="_blank" rel="noreferrer">{rd.url}</a>
                   {" "}· read on {new Date(rd.at).toLocaleDateString("en-IN")}
                 </p>
                 <ul className="space-y-1 text-sm">
                   {rd.prices.map((p, pi) => (
                     <li key={pi}>
                       <label className="flex items-start gap-2">
-                        <input type="checkbox" className="mt-1 accent-[#DC2626]" checked={p.checked} onChange={() => toggle(ri, pi)} />
-                        <span><b>₹{p.value}</b> <span className="text-xs text-[#737373]">{p.label}</span></span>
+                        <input type="checkbox" className="mt-1 accent-[var(--brand)]" checked={p.checked} onChange={() => toggle(ri, pi)} />
+                        <span><b>₹{p.value}</b> <span className="text-xs text-[var(--muted)]">{p.label}</span></span>
                       </label>
                     </li>
                   ))}
@@ -662,17 +685,17 @@ export default function Potential() {
             {reads.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={applyChosen} disabled={typical === null}
-                  className="h-8 rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white hover:bg-[#991B1B] disabled:bg-[#E5E5E5] disabled:text-[#A3A3A3]">
+                  className="h-8 rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white hover:bg-[var(--brand-hover)] disabled:bg-[var(--border-subtle)] disabled:text-[var(--muted)]">
                   {typical === null ? "Tick at least one price" : `Use ₹${typical} as the market price`}
                 </button>
                 <button type="button" disabled={typical === null}
                   onClick={() => setForm((f) => ({ ...f, price: String(typical) }))}
-                  className="h-8 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#FAFAFA] disabled:text-[#A3A3A3]">
+                  className="h-8 rounded-lg border border-[var(--border-subtle)] bg-white px-3 text-xs font-medium text-[var(--text)] hover:bg-[var(--page)] disabled:text-[var(--muted)]">
                   Set my price to this
                 </button>
               </div>
             )}
-            <p className="text-xs text-[#737373]">
+            <p className="text-xs text-[var(--muted)]">
               Web links read prices directly from public pages without guessing. AI market benchmarks above are
               advisory estimates by area/online channel that you can verify or adjust anytime.
             </p>
@@ -683,7 +706,7 @@ export default function Potential() {
           <div className={card}>
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-[#737373]">Potential score</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Potential score</p>
                 <p className="mt-1 text-5xl font-bold tracking-tight" style={{ color: BAND_COLORS[r.bandIndex] }} aria-label="Potential score">{r.total}</p>
               </div>
               <span className="rounded-full px-3 py-1 text-xs font-semibold text-white"
@@ -696,30 +719,30 @@ export default function Potential() {
                   <div key={n} style={{ width: `${BAND_WIDTHS[i]}%`, background: BAND_COLORS[i] }} title={n} />
                 ))}
               </div>
-              <div className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded bg-[#171717]"
+              <div className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded bg-[var(--text)]"
                 style={{ left: `${r.total}%` }} aria-hidden="true" />
-              <div className="mt-1.5 flex text-[10px] font-medium text-[#737373]">
+              <div className="mt-1.5 flex text-[10px] font-medium text-[var(--muted)]">
                 {BAND_NAMES.map((n, i) => <span key={n} style={{ width: `${BAND_WIDTHS[i]}%` }}>{n}</span>)}
               </div>
             </div>
           </div>
 
           <div className={card}>
-            <p className="mb-3 text-sm font-semibold text-[#171717]">The five parts of the score</p>
+            <p className="mb-3 text-sm font-semibold text-[var(--text)]">The five parts of the score</p>
             <div className="space-y-3">
               {r.dimensions.map((d) => (
                 <div key={d.name}>
                   <div className="mb-1 flex justify-between text-sm">
-                    <span className="text-[#171717]">{DIM_LABEL[d.name]} <span className="text-[#737373]">(weight {Math.round(d.weight * 100)}%)</span></span>
-                    <span className="font-semibold text-[#171717]">{Math.round(d.value)}</span>
+                    <span className="text-[var(--text)]">{DIM_LABEL[d.name]} <span className="text-[var(--muted)]">(weight {Math.round(d.weight * 100)}%)</span></span>
+                    <span className="font-semibold text-[var(--text)]">{Math.round(d.value)}</span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#E5E5E5]">
+                  <div className="h-2 rounded-full bg-[var(--border-subtle)]">
                     <div className="h-2 rounded-full transition-all" style={{ width: `${d.value}%`, background: scoreColor(d.value) }} />
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-[#737373]">
+            <p className="mt-3 text-xs text-[var(--muted)]">
               {leanDigital
                 ? "Online/digital calibration active: margin carries 30% weight and launch budget benchmark starts at ₹35,000 + ₹25/customer."
                 : "Profit margin carries 30% weight; saved price, cost, and customer estimates carry forward into Steps 3 and 5."}
@@ -727,66 +750,66 @@ export default function Potential() {
           </div>
 
           <div className={card}>
-            <p className="mb-2 text-sm font-semibold text-[#171717]">Reality check</p>
+            <p className="mb-2 text-sm font-semibold text-[var(--text)]">Reality check</p>
             {r.flags.length === 0 ? (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-[#16A34A]">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--success)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>No warnings. These numbers look realistic.</span>
               </p>
             ) : (
               <ul className="space-y-1.5 text-sm">
                 {r.flags.map((f) => (
-                  <li key={f.code} className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2] px-3 py-2 text-[#991B1B]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                  <li key={f.code} className={ALERT_DANGER}>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{f.message}</span>
                   </li>
                 ))}
               </ul>
             )}
-            {r.penalty > 0 && <p className="mt-2 text-xs text-[#737373]">Each warning lowers the score by 8 points (at most 30).</p>}
+            {r.penalty > 0 && <p className="mt-2 text-xs text-[var(--muted)]">Each warning lowers the score by 8 points (at most 30).</p>}
           </div>
 
           <div className={card}>
-            <p className="text-sm text-[#171717]">
+            <p className="text-sm text-[var(--text)]">
               <b>Confidence: {r.confidence}.</b>{" "}
-              <span className="text-[#737373]">{filledCount} of 7 inputs filled, {r.flags.length} warning{r.flags.length === 1 ? "" : "s"}.</span>
+              <span className="text-[var(--muted)]">{filledCount} of 7 inputs filled, {r.flags.length} warning{r.flags.length === 1 ? "" : "s"}.</span>
             </p>
             {r.unfilled.length > 0 && (
-              <p className="mt-1 text-sm text-[#737373]">
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 {r.unfilled.length} input{r.unfilled.length === 1 ? "" : "s"} not filled: {r.unfilled.join(", ")}.
               </p>
             )}
-            <p className="mt-2 text-xs text-[#737373]">This is an estimate from your own numbers. It is not advice and not a promise.</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">This is an estimate from your own numbers. It is not advice and not a promise.</p>
           </div>
 
           <div className={card}>
-            <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
-              <History className="h-4 w-4 text-[#DC2626]" />
+            <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
+              <History className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
               <span>Score history</span>
             </p>
             {history.length === 0 ? (
-              <p className="text-xs text-[#737373]">Save an assessment to start tracking score changes across iterations.</p>
+              <p className="text-xs text-[var(--muted)]">Save an assessment to start tracking score changes across iterations.</p>
             ) : (
               <ul className="space-y-2 text-xs">
                 {history.map((h, idx) => (
-                  <li key={h.id} className="flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-2 first:border-t-0 first:pt-0">
+                  <li key={h.id} className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 first:border-t-0 first:pt-0">
                     <div>
-                      <span className="font-semibold text-[#171717]">{h.total_score} ({h.band})</span>
+                      <span className="font-semibold text-[var(--text)]">{h.total_score} ({h.band})</span>
                       {h.delta !== null && h.delta !== undefined && (
-                        <span className={`ml-1.5 font-semibold ${h.delta >= 0 ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
-                          {h.delta >= 0 ? `+${h.delta}` : h.delta}
+                        <span className={`ml-1.5 font-semibold ${h.delta > 0 ? "text-[var(--success)]" : h.delta < 0 ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>
+                          {h.delta > 0 ? `+${h.delta}` : h.delta}
                         </span>
                       )}
                       {idx === 0 && (
-                        <span className="ml-1.5 rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-semibold text-[#991B1B]">
+                        <span className="ml-1.5 rounded-full bg-[var(--accent-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
                           Latest
                         </span>
                       )}
-                      <div className="text-[11px] text-[#737373]">
+                      <div className="text-[11px] text-[var(--muted)]">
                         {h.confidence} confidence · {h.rule_version}
                       </div>
                     </div>
-                    <span className="shrink-0 text-[#737373]">
+                    <span className="shrink-0 text-[var(--muted)]">
                       {new Date(h.created_at).toLocaleDateString("en-IN")}
                     </span>
                   </li>
@@ -797,24 +820,27 @@ export default function Potential() {
         </div>
       </div>
 
-      {error && <p className="mt-4 text-sm font-medium text-[#DC2626]">{error}</p>}
+      {error && (
+        <div className={`mt-4 text-sm font-medium ${ALERT_DANGER}`}>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E5E5E5] pt-5">
-        <button onClick={() => nav(`/ideas/${id}/idea`)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]">
-          <ArrowLeft className="h-4 w-4" />
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-5">
+        <button onClick={() => nav(`/ideas/${id}/idea`)} className={BTN_SECONDARY}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Step 1</span>
         </button>
-        <button onClick={save} disabled={busy}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50 disabled:opacity-50">
-          <Save className="h-4 w-4" />
+        <button onClick={save} disabled={busy} className={BTN_SECONDARY}>
+          <Save className="h-4 w-4" aria-hidden="true" />
           <span>{busy ? "Saving..." : "Save"}</span>
         </button>
-        <button onClick={next} disabled={busy}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] hover:bg-[#991B1B] disabled:bg-[#E5E5E5] disabled:text-[#A3A3A3]">
+        <button onClick={next} disabled={busy} className={BTN_PRIMARY}>
           <span>Next: compare competitors</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="text-sm font-medium text-[#16A34A]">{msg}</span>
+        <span className="text-sm font-medium text-[var(--success)]">{msg}</span>
       </div>
     </div>
   );

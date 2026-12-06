@@ -61,14 +61,14 @@ export default function Navbar() {
   const navCls = ({ isActive }) =>
     `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
       isActive
-        ? "bg-[#FEE2E2] text-[#991B1B] font-semibold"
-        : "text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717]"
+        ? "bg-[var(--brand)] text-white font-semibold"
+        : "text-[var(--muted)] hover:bg-[var(--page)] hover:text-[var(--text)]"
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E5E5E5] bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <nav className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-base font-bold tracking-tight text-[#171717]">
+        <Link to="/" className="flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--text)]">
           <img src="/evarisk-logo.png" alt="EvaRisk logo" className="h-8 w-8 object-contain" />
           <span>{t("nav.brand")}</span>
         </Link>
@@ -107,7 +107,7 @@ export default function Navbar() {
                 aria-expanded={open}
                 aria-haspopup="menu"
                 aria-label="Open profile menu"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#DC2626] text-xs font-bold text-white ring-2 ring-[#FEE2E2] transition hover:bg-[#991B1B]"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--brand)] text-xs font-bold text-white ring-2 ring-[var(--border-subtle)] transition hover:bg-[var(--brand-hover)]"
               >
                 {getInitials(userName)}
               </button>
@@ -115,11 +115,11 @@ export default function Navbar() {
               {open && (
                 <div
                   role="menu"
-                  className="animate-fade-in absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-[#E5E5E5] bg-white py-1.5 shadow-lg"
+                  className="animate-fade-in absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] py-1.5 shadow-lg"
                 >
-                  <div className="border-b border-[#E5E5E5] px-4 py-2.5">
-                    <p className="truncate text-sm font-semibold text-[#171717]">{userName}</p>
-                    <p className="text-xs text-[#737373]">
+                  <div className="border-b border-[var(--border-subtle)] px-4 py-2.5">
+                    <p className="truncate text-sm font-semibold text-[var(--text)]">{userName}</p>
+                    <p className="text-xs text-[var(--muted)]">
                       {isAdmin ? "Administrator" : "Founder workspace"}
                     </p>
                   </div>
@@ -129,9 +129,9 @@ export default function Navbar() {
                       to="/settings"
                       role="menuitem"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]"
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--page)]"
                     >
-                      <Settings className="h-4 w-4 text-[#737373]" />
+                      <Settings className="h-4 w-4 text-[var(--muted)]" />
                       <span>Profile &amp; settings</span>
                     </Link>
                     {isAdmin && (
@@ -139,20 +139,20 @@ export default function Navbar() {
                         to="/admin"
                         role="menuitem"
                         onClick={() => setOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-[#171717] hover:bg-[#FAFAFA]"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--page)]"
                       >
-                        <ShieldCheck className="h-4 w-4 text-[#DC2626]" />
+                        <ShieldCheck className="h-4 w-4 text-[var(--muted)]" />
                         <span>Admin panel</span>
                       </Link>
                     )}
                   </div>
 
-                  <div className="border-t border-[#E5E5E5] pt-1">
+                  <div className="border-t border-[var(--border-subtle)] pt-1">
                     <button
                       type="button"
                       role="menuitem"
                       onClick={logout}
-                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50"
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-bg)]/50"
                     >
                       <LogOut className="h-4 w-4" />
                       <span>{t("nav.logout")}</span>
@@ -165,14 +165,14 @@ export default function Navbar() {
             <div className="hidden items-center gap-2 md:flex">
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[var(--muted)] hover:bg-[var(--page)] hover:text-[var(--text)]"
               >
                 <LogIn className="h-4 w-4" />
                 <span>{t("nav.login")}</span>
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-9 items-center rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#991B1B]"
+                className="inline-flex h-9 items-center rounded-lg bg-[var(--brand)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-hover)]"
               >
                 Get started
               </Link>
@@ -184,7 +184,7 @@ export default function Navbar() {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white text-[#171717] md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] md:hidden"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -193,7 +193,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="animate-fade-in border-t border-[#E5E5E5] bg-white px-4 py-3 md:hidden">
+        <div className="animate-fade-in border-t border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 md:hidden">
           <div className="flex flex-col space-y-1">
             <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navCls}>
               <HomeIcon className="h-4 w-4" />
@@ -215,18 +215,18 @@ export default function Navbar() {
                 </NavLink>
               </>
             ) : (
-              <div className="mt-2 flex gap-2 border-t border-[#E5E5E5] pt-3">
+              <div className="mt-2 flex gap-2 border-t border-[var(--border-subtle)] pt-3">
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg border border-[#E5E5E5] py-2 text-center text-sm font-medium text-[#171717]"
+                  className="flex-1 rounded-lg border border-[var(--border)] py-2 text-center text-sm font-medium text-[var(--text)]"
                 >
                   {t("nav.login")}
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-[#DC2626] py-2 text-center text-sm font-semibold text-white"
+                  className="flex-1 rounded-lg bg-[var(--brand)] py-2 text-center text-sm font-semibold text-white"
                 >
                   Get started
                 </Link>

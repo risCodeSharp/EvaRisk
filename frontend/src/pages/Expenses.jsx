@@ -9,15 +9,22 @@ import {
   Save,
   Server,
   Sparkles,
-  Trash2,
   Users,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { calculatePricing, formatInr } from "../lib/pricing";
+import {
+  ALERT_DANGER,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from "../lib/semanticTokens";
 
-const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 const CATEGORIES = [
   {
@@ -281,16 +288,16 @@ export default function Expenses() {
   };
 
   if (error && !items) return <StepError id={id} current={6} error={error} />;
-  if (!items) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!items) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={6} />
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title}</p>
-      <h1 className="mb-2 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</p>
+      <h1 className="mb-2 mt-0.5 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
         Office rent, team salaries, servers &amp; monthly expenses
       </h1>
-      <p className="mb-6 text-sm text-[#737373]">
+      <p className="mb-6 text-sm text-[var(--muted)]">
         List what it takes to run the business every month — office rent, who you need to hire &amp; what they require, servers, and other recurring bills — before running customer tests.
       </p>
 
@@ -299,13 +306,13 @@ export default function Expenses() {
           <div className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-[#737373]">Templates:</span>
+                <span className="text-xs font-semibold text-[var(--muted)]">Templates:</span>
                 {Object.keys(EXPENSE_PRESETS).map((presetName) => (
                   <button
                     key={presetName}
                     type="button"
                     onClick={() => applyPreset(presetName)}
-                    className="inline-flex h-8 items-center rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA]"
+                    className={BTN_SECONDARY_SM}
                   >
                     {presetName}
                   </button>
@@ -315,9 +322,9 @@ export default function Expenses() {
                 type="button"
                 onClick={suggestWithAi}
                 disabled={aiBusy}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B] disabled:opacity-50"
+                className={BTN_PRIMARY_SM}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{aiBusy ? "Generating..." : "Suggest team & costs with AI"}</span>
               </button>
             </div>
@@ -334,30 +341,30 @@ export default function Expenses() {
               <div key={cat.key} className={`${card} space-y-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="flex items-center gap-2 text-base font-semibold text-[#171717]">
-                      <Icon className="h-4 w-4 text-[#DC2626]" />
+                    <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+                      <Icon className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                       <span>{cat.title}</span>
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#737373]">{cat.desc}</p>
+                    <p className="mt-0.5 text-xs text-[var(--muted)]">{cat.desc}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold text-[#171717]">
+                    <span className="text-xs font-bold text-[var(--text)]">
                       ₹{formatInr(catSubtotal)}/mo
                     </span>
                     <button
                       type="button"
                       onClick={() => addRow(cat.key)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#DC2626] bg-white px-2.5 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50"
+                      className={BTN_SECONDARY_SM}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{cat.addLabel}</span>
                     </button>
                   </div>
                 </div>
 
                 {catRows.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] p-3 text-xs text-[#737373]">
-                    No items in this category yet (₹0/mo). Click <strong className="text-[#171717]">{cat.addLabel}</strong> if needed.
+                  <p className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--page)] p-3 text-xs text-[var(--muted)]">
+                    No items in this category yet (₹0/mo). Click <strong className="text-[var(--text)]">{cat.addLabel}</strong> if needed.
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -367,58 +374,56 @@ export default function Expenses() {
                       return (
                         <div
                           key={idx}
-                          className="space-y-2.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5"
+                          className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5"
                         >
                           <div className="flex items-center gap-2">
                             <input
                               type="text"
                               placeholder={cat.namePlaceholder}
                               aria-label={`${cat.key} item ${idx + 1}`}
-                              className="h-9 flex-1 rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm font-medium text-[#171717] focus:border-[#DC2626]"
+                              className="h-9 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] focus:border-[var(--brand)]"
                               value={row.name}
                               onChange={(e) => updateRow(idx, "name", e.target.value)}
                             />
-                            <span className="shrink-0 text-xs font-bold text-[#171717]">
+                            <span className="shrink-0 text-xs font-bold text-[var(--text)]">
                               ₹{formatInr(lineTotal)}/mo
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => removeRow(idx)}
-                              aria-label={`Remove ${cat.key} item ${idx + 1}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#DC2626] hover:bg-[#FEE2E2]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            <ConfirmRemoveButton
+                              compact
+                              ariaLabel={`Remove ${cat.key} item ${idx + 1}`}
+                              isNonEmpty={Boolean((row.name || "").trim() || Number(row.unit_cost) > 0)}
+                              onConfirm={() => removeRow(idx)}
+                            />
                           </div>
 
                           <div className="grid gap-2.5 sm:grid-cols-[0.7fr_1fr_1.6fr]">
-                            <label className="block text-[11px] font-medium text-[#525252]">
+                            <label className="block text-[11px] font-medium text-[var(--muted)]">
                               {cat.qtyLabel}
                               <input
                                 type="number"
                                 min="1"
                                 max="1000"
-                                className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 text-sm text-[#171717] focus:border-[#DC2626]"
+                                className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2.5 text-sm text-[var(--text)] focus:border-[var(--brand)]"
                                 value={row.quantity}
                                 onChange={(e) => updateRow(idx, "quantity", e.target.value)}
                               />
                             </label>
-                            <label className="block text-[11px] font-medium text-[#525252]">
+                            <label className="block text-[11px] font-medium text-[var(--muted)]">
                               {cat.costLabel}
                               <input
                                 type="number"
                                 min="0"
-                                className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 text-sm font-semibold text-[#171717] focus:border-[#DC2626]"
+                                className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2.5 text-sm font-semibold text-[var(--text)] focus:border-[var(--brand)]"
                                 value={row.unit_cost}
                                 onChange={(e) => updateRow(idx, "unit_cost", e.target.value)}
                               />
                             </label>
-                            <label className="block text-[11px] font-medium text-[#525252]">
+                            <label className="block text-[11px] font-medium text-[var(--muted)]">
                               {cat.reqLabel}
                               <input
                                 type="text"
                                 placeholder={cat.reqPlaceholder}
-                                className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 text-sm text-[#171717] focus:border-[#DC2626]"
+                                className="mt-1 h-9 w-full rounded-lg border border-[var(--border)] bg-white px-2.5 text-sm text-[var(--text)] focus:border-[var(--brand)]"
                                 value={row.requirement}
                                 onChange={(e) => updateRow(idx, "requirement", e.target.value)}
                               />
@@ -436,113 +441,118 @@ export default function Expenses() {
 
         <div className="space-y-4">
           <div className={card}>
-            <h2 className="mb-3 text-base font-semibold text-[#171717]">Monthly burn summary</h2>
+            <h2 className="mb-3 text-base font-semibold text-[var(--text)]">Monthly burn summary</h2>
             <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between text-[#525252]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Office rent &amp; utilities</span>
-                <span className="font-semibold text-[#171717]">₹{formatInr(totals.rent)}</span>
+                <span className="font-semibold text-[var(--text)]">₹{formatInr(totals.rent)}</span>
               </div>
-              <div className="flex justify-between text-[#525252]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Team salaries ({totals.headcount} {totals.headcount === 1 ? "person" : "people"})</span>
-                <span className="font-semibold text-[#171717]">₹{formatInr(totals.team)}</span>
+                <span className="font-semibold text-[var(--text)]">₹{formatInr(totals.team)}</span>
               </div>
-              <div className="flex justify-between text-[#525252]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Servers, cloud &amp; tools</span>
-                <span className="font-semibold text-[#171717]">₹{formatInr(totals.server)}</span>
+                <span className="font-semibold text-[var(--text)]">₹{formatInr(totals.server)}</span>
               </div>
-              <div className="flex justify-between text-[#525252]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Other monthly expenses</span>
-                <span className="font-semibold text-[#171717]">₹{formatInr(totals.other)}</span>
+                <span className="font-semibold text-[var(--text)]">₹{formatInr(totals.other)}</span>
               </div>
               {step3bMonthly > 0 && (
-                <div className="flex justify-between text-[#525252]">
+                <div className="flex justify-between text-[var(--muted)]">
                   <span>Step 4 Stand out monthly items</span>
-                  <span className="font-semibold text-[#171717]">₹{formatInr(step3bMonthly)}</span>
+                  <span className="font-semibold text-[var(--text)]">₹{formatInr(step3bMonthly)}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#E5E5E5] pt-3 text-base font-bold text-[#171717]">
+              <div className="flex justify-between border-t border-[var(--border-subtle)] pt-3 text-base font-bold text-[var(--text)]">
                 <span>Total monthly burn</span>
-                <span className="text-[#DC2626]">₹{formatInr(totals.grand)}/mo</span>
+                <span className="text-[var(--text)]">₹{formatInr(totals.grand)}/mo</span>
               </div>
             </div>
           </div>
 
           {liveForecast && (
             <div className={card}>
-              <h2 className="mb-1 text-base font-semibold text-[#171717]">Impact on profit &amp; payback</h2>
-              <p className="mb-3 text-xs text-[#737373]">
+              <h2 className="mb-1 text-base font-semibold text-[var(--text)]">Impact on profit &amp; payback</h2>
+              <p className="mb-3 text-xs text-[var(--muted)]">
                 Calculated using Step 5 unit price (₹{formatInr(pricingSummary.final_price)} − ₹{formatInr(pricingSummary.cost_per_unit)}) and {formatInr(pricingSummary.monthly_growth)} new/mo.
               </p>
 
               {liveForecast.impossible ? (
-                <p className="flex items-start gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                <p className={`text-xs ${ALERT_DANGER}`}>
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{liveForecast.message} Adjust price in Step 5 first.</span>
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                    <p className="text-xs text-[#737373]">Break-even sales</p>
-                    <p className="mt-0.5 text-xl font-bold text-[#171717]">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                    <p className="text-xs text-[var(--muted)]">Break-even sales</p>
+                    <p className="mt-0.5 text-xl font-bold text-[var(--text)]">
                       {formatInr(liveForecast.breakEvenUnits)} /mo
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                    <p className="text-xs text-[#737373]">First profit</p>
-                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.firstProfitMonth ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                    <p className="text-xs text-[var(--muted)]">First profit</p>
+                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.firstProfitMonth && liveForecast.firstProfitMonth <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
                       {liveForecast.firstProfitMonth ? `Month ${liveForecast.firstProfitMonth}` : "Not within 3 yrs"}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                    <p className="text-xs text-[#737373]">Payback</p>
-                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.paybackMonth ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                    <p className="text-xs text-[var(--muted)]">Payback</p>
+                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.paybackMonth && liveForecast.paybackMonth <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
                       {liveForecast.paybackMonth ? `Month ${liveForecast.paybackMonth}` : "Not within 3 yrs"}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                    <p className="text-xs text-[#737373]">Money needed</p>
-                    <p className="mt-0.5 text-xl font-bold text-[#171717]">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                    <p className="text-xs text-[var(--muted)]">Money needed</p>
+                    <p className="mt-0.5 text-xl font-bold text-[var(--text)]">
                       ₹{formatInr(liveForecast.cashNeeded)}
                     </p>
                   </div>
                 </div>
               )}
 
-              <label className="mt-3.5 flex cursor-pointer items-center gap-2 text-xs text-[#525252]">
+              <label className="mt-3.5 flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
                 <input
                   type="checkbox"
-                  className="accent-[#DC2626]"
+                  className="accent-[var(--brand)]"
                   checked={syncToPricing}
                   onChange={(e) => setSyncToPricing(e.target.checked)}
                 />
                 <span>
-                  Sync <strong className="text-[#171717]">₹{formatInr(totals.grand)}/mo</strong> into Step 5 fixed monthly cost when saving
+                  Sync <strong className="text-[var(--text)]">₹{formatInr(totals.grand)}/mo</strong> into Step 5 fixed monthly cost when saving
                 </span>
               </label>
             </div>
           )}
 
-          {error && <p className="text-sm font-medium text-[#DC2626]">{error}</p>}
-          {msg && <p className="text-sm font-medium text-[#16A34A]">{msg}</p>}
+          {error && (
+            <div className={`text-sm font-medium ${ALERT_DANGER}`}>
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+          {msg && <p className="text-sm font-medium text-[var(--success)]">{msg}</p>}
 
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={save}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50 disabled:opacity-50"
+              className={BTN_SECONDARY}
             >
-              <Save className="h-4 w-4" />
+              <Save className="h-4 w-4" aria-hidden="true" />
               <span>{busy ? "Saving..." : "Save"}</span>
             </button>
             <button
               type="button"
               onClick={next}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B] disabled:opacity-50"
+              className={BTN_PRIMARY}
             >
               <span>Next: test with people</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

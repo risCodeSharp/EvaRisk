@@ -41,6 +41,14 @@ import StepBar from "../components/StepBar";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import { api, getToken } from "../lib/api";
 import { evaluateEvidence } from "../lib/evidence";
+import {
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY_SM,
+  CARD_SELECTED,
+  CARD_UNSELECTED,
+  CHIP_SELECTED,
+  CHIP_UNSELECTED,
+} from "../lib/semanticTokens";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const ALL_TYPES = ["interviews", "survey", "waitlist", "price_test"];
@@ -933,16 +941,16 @@ export default function Tests() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-semibold text-[#991B1B]">
-                <ClipboardCheck className="h-3.5 w-3.5 text-[#DC2626]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text)]">
+                <ClipboardCheck className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                 Step 7 · Test &amp; Collect Proof
               </span>
               {stateData?.has_test && (
-                <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-semibold text-[#525252]">
+                <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-0.5 text-xs font-semibold text-[var(--muted)]">
                   v{stateData.version || 1}
                 </span>
               )}
-              {autosaving && <span className="text-xs text-[#737373]">Autosaving...</span>}
+              {autosaving && <span className="text-xs text-[var(--muted)]">Autosaving...</span>}
             </div>
             <h1 className="mt-1.5 text-xl font-bold tracking-tight text-[#171717] sm:text-2xl">
               Online survey, launch slot bookings &amp; offline proof in one workspace
@@ -1052,7 +1060,7 @@ export default function Tests() {
                     {badgeCount !== null && (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          active ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#E5E5E5] text-[#525252]"
+                          active ? "bg-[var(--brand)] text-white" : "bg-[var(--track)] text-[var(--muted)]"
                         }`}
                       >
                         {badgeCount}
@@ -1068,31 +1076,31 @@ export default function Tests() {
               <div className="space-y-6 p-5 sm:p-6">
                 {/* Online vs Manual 6-Method Chooser */}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                  <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wide text-[#DC2626]">
+                      <span className="text-xs font-bold uppercase tracking-wide text-[var(--text)]">
                         Online (one shared link)
                       </span>
-                      <span className="text-[11px] font-medium text-[#737373]">Auto-collected</span>
+                      <span className="text-[11px] font-medium text-[var(--muted)]">Auto-collected</span>
                     </div>
                     {ONLINE_METHODS.map((m) => {
                       const on = enabledMethods.includes(m.key);
                       return (
                         <label
                           key={m.key}
-                          className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-xs transition-colors ${
-                            on ? "border-[#DC2626] bg-[#FEE2E2]/40" : "border-[#E5E5E5] bg-white opacity-80"
+                          className={`relative flex cursor-pointer items-start gap-2.5 rounded-lg p-2.5 text-xs transition-colors ${
+                            on ? CARD_SELECTED : `${CARD_UNSELECTED} opacity-90`
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={on}
                             onChange={() => toggleMethod(m.key)}
-                            className="mt-0.5 accent-[#DC2626]"
+                            className="mt-0.5 accent-[var(--brand)]"
                           />
                           <div>
-                            <p className="font-semibold text-[#171717]">{m.title}</p>
-                            <p className="text-[11px] text-[#737373]">{m.desc}</p>
+                            <p className="font-semibold text-[var(--text)]">{m.title}</p>
+                            <p className="text-[11px] text-[var(--muted)]">{m.desc}</p>
                           </div>
                         </label>
                       );
@@ -1301,16 +1309,16 @@ export default function Tests() {
                           type="button"
                           onClick={() => handleGenerateClick("full")}
                           disabled={aiBusy}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#991B1B] disabled:opacity-60"
+                          className={BTN_PRIMARY_SM}
                         >
-                          <Sparkles className="h-3.5 w-3.5" />
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                           {aiBusy ? "Generating..." : "Generate with AI"}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleGenerateClick("suggest_more")}
                           disabled={aiBusy || questions.length >= 10}
-                          className="inline-flex h-8 items-center rounded-lg border border-[#FECACA] bg-[#FEE2E2]/70 px-3 text-xs font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                          className={BTN_SECONDARY_SM}
                         >
                           +3 AI questions
                         </button>
@@ -1401,10 +1409,10 @@ export default function Tests() {
                             if (dragIdx !== null) moveQ(dragIdx, idx);
                             setDragIdx(null);
                           }}
-                          className={`rounded-xl border p-4 transition-colors ${
+                          className={`rounded-xl p-4 transition-colors ${
                             isEditing
-                              ? "border-[#DC2626] bg-[#FEE2E2]/15 shadow-xs"
-                              : "border-[#E5E5E5] bg-white hover:border-[#D4D4D4]"
+                              ? `${CARD_SELECTED} shadow-xs`
+                              : CARD_UNSELECTED
                           }`}
                         >
                           {/* Clean Preview Header */}
@@ -2348,14 +2356,14 @@ export default function Tests() {
                       {pq.question_type === "yes_or_no" && (
                         <div className="flex gap-2">
                           {["Yes", "No"].map((opt) => (
-                            <button key={opt} type="button" onClick={() => setPreviewAnswers((a) => ({ ...a, [previewStep]: opt }))} className={`flex-1 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${previewAnswers[previewStep] === opt ? "border-[#DC2626] bg-[#FEE2E2] text-[#991B1B]" : "border-[#E5E5E5] bg-white text-[#171717]"}`}>{opt}</button>
+                            <button key={opt} type="button" aria-pressed={previewAnswers[previewStep] === opt} onClick={() => setPreviewAnswers((a) => ({ ...a, [previewStep]: opt }))} className={`flex-1 rounded-lg border py-2.5 text-sm font-semibold transition-colors ${previewAnswers[previewStep] === opt ? CHIP_SELECTED : CHIP_UNSELECTED}`}>{opt}</button>
                           ))}
                         </div>
                       )}
                       {(pq.question_type === "single_choice" || pq.question_type === "multiple_choice" || pq.question_type === "rating_1_5") && (
                         <div className={pq.question_type === "rating_1_5" ? "flex gap-2" : "space-y-2"}>
                           {(pq.options || []).map((opt) => (
-                            <button key={opt} type="button" onClick={() => setPreviewAnswers((a) => ({ ...a, [previewStep]: opt }))} className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${previewAnswers[previewStep] === opt ? "border-[#DC2626] bg-[#FEE2E2] font-semibold text-[#991B1B]" : "border-[#E5E5E5] bg-white text-[#171717]"}`}>{opt}</button>
+                            <button key={opt} type="button" aria-pressed={previewAnswers[previewStep] === opt} onClick={() => setPreviewAnswers((a) => ({ ...a, [previewStep]: opt }))} className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${previewAnswers[previewStep] === opt ? CHIP_SELECTED : CHIP_UNSELECTED}`}>{opt}</button>
                           ))}
                         </div>
                       )}

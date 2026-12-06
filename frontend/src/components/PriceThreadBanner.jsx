@@ -63,10 +63,10 @@ export default function PriceThreadBanner({
     (!Number.isFinite(numActive) || numActive <= 0 || Math.round(numActive) !== Math.round(canonicalUpstream));
 
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span className="inline-flex items-center gap-1 font-semibold text-[#171717]">
-          <IndianRupee className="h-3.5 w-3.5 text-[#DC2626]" />
+        <span className="inline-flex items-center gap-1 font-semibold text-[var(--text)]">
+          <IndianRupee className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
           <span>Rate thread ({thread.unit})</span>
         </span>
         {chips.map((c) => {
@@ -76,11 +76,11 @@ export default function PriceThreadBanner({
             <span
               key={c.step}
               className={`inline-flex items-center gap-1 ${
-                isHere ? "font-semibold text-[#171717]" : "text-[#737373]"
+                isHere ? "font-semibold text-[var(--text)]" : "text-[var(--muted)]"
               }`}
             >
               <span>{c.label}:</span>
-              <span className={displayVal != null ? "font-semibold text-[#171717]" : "text-[#A3A3A3]"}>
+              <span className={displayVal != null ? "font-semibold text-[var(--text)]" : "text-[var(--muted)]"}>
                 {displayVal != null ? `₹${formatInr(displayVal)}` : "—"}
               </span>
             </span>
@@ -91,9 +91,9 @@ export default function PriceThreadBanner({
         <button
           type="button"
           onClick={() => onSyncPrice(canonicalUpstream, thread.step2Cost)}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEE2E2]/60 px-2.5 text-[11px] font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--brand)]"
         >
-          <RefreshCw className="h-3 w-3 text-[#DC2626]" />
+          <RefreshCw className="h-3 w-3 text-[var(--muted)]" aria-hidden="true" />
           <span>Sync to ₹{formatInr(canonicalUpstream)} {thread.unit}</span>
         </button>
       )}

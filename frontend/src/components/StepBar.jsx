@@ -57,21 +57,21 @@ export default function StepBar({ id, current, completedStep }) {
   return (
     <nav
       aria-label="Validation steps"
-      className="mb-6 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[#E5E5E5] bg-white p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-wrap"
+      className="mb-6 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-wrap"
     >
       {STEPS.map(([key, route, Icon], i) => {
         const n = i + 1;
         const isCurrent = n === current;
         const isDone = n < current && n <= maxReached;
         const style = isCurrent
-          ? "bg-[#DC2626] text-white font-semibold shadow-xs"
+          ? "bg-[var(--brand)] text-white font-semibold shadow-xs"
           : isDone
-            ? "bg-[#FEE2E2] text-[#991B1B] font-medium hover:bg-[#FECACA]/70"
-            : "text-[#737373] font-medium hover:bg-[#FAFAFA] hover:text-[#171717]";
+            ? "bg-[var(--success-bg)] text-[var(--success)] font-medium hover:opacity-90"
+            : "text-[var(--muted)] font-medium hover:bg-[var(--page)] hover:text-[var(--text)]";
         const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${style}`;
         const inner = (
           <>
-            {isDone ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+            {isDone ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{n}. {t(key)}</span>
           </>
         );

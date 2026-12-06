@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Brain,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -12,10 +13,11 @@ import {
   Plus,
   Save,
   Sparkles,
-  Trash2,
+  Star,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { resolveCriteria } from "../lib/compare";
 import {
@@ -25,15 +27,27 @@ import {
   formatInr,
   getUniqueFeaturesFor,
 } from "../lib/standout";
+import {
+  ALERT_DANGER,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_SECONDARY_XS,
+  CARD_SELECTED,
+  CARD_UNSELECTED,
+  CHIP_SELECTED,
+  CHIP_UNSELECTED,
+} from "../lib/semanticTokens";
 
-const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
-const box = "mt-1.5 h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] transition-colors focus:border-[#DC2626]";
+const card = "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const box = "mt-1.5 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)]";
 const EFFORT_LABEL = { 1: "Low effort", 2: "Medium effort", 3: "High effort" };
 const STAND_STYLE = {
-  win: { label: "Win", cls: "bg-[#DCFCE7] text-[#15803D]" },
-  equal: { label: "Equal", cls: "bg-[#FEF3C7] text-[#B45309]" },
-  loss: { label: "Lose", cls: "bg-[#FEE2E2] text-[#991B1B]" },
-  not_filled: { label: "Not filled", cls: "bg-[#F5F5F5] text-[#737373]" },
+  win: { label: "Win", cls: "bg-[var(--success-bg)] text-[var(--success)]" },
+  equal: { label: "Equal", cls: "bg-[var(--warning-bg)] text-[var(--warning)]" },
+  loss: { label: "Lose", cls: "bg-[var(--danger-bg)] text-[var(--danger)]" },
+  not_filled: { label: "Not filled", cls: "bg-[var(--page)] text-[var(--muted)]" },
 };
 
 function defaultItemsFromLibrary(library, provenHarvest = false) {
@@ -462,21 +476,21 @@ export default function Standout() {
   };
 
   if (error && !library) return <StepError id={id} current={4} error={error} />;
-  if (!library) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!library) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
       <StepBar id={id} current={4} />
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">{title} · Step 4</p>
-      <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">Collect features, propose yours &amp; judge estimates</h1>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title} · Step 4</p>
+      <h1 className="mb-6 mt-0.5 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">Collect features, propose yours &amp; judge estimates</h1>
 
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
         {/* Left column: Collected Competitor Features + Proposed Features + Written Rule Library */}
         <div className="space-y-5">
           <div className={`${card} space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-[#171717]">Where you stand &amp; collected competitor features (from Step 3)</h2>
-              <Link to={`/ideas/${id}/competitors`} className="text-xs font-semibold text-[#DC2626] hover:underline">
+              <h2 className="text-base font-semibold text-[var(--text)]">Where you stand &amp; collected competitor features (from Step 3)</h2>
+              <Link to={`/ideas/${id}/competitors`} className="text-xs font-semibold text-[var(--brand)] hover:underline">
                 Edit in Step 3
               </Link>
             </div>
@@ -489,8 +503,8 @@ export default function Standout() {
               ].map(([label, status]) => {
                 const st = STAND_STYLE[status] || STAND_STYLE.not_filled;
                 return (
-                  <div key={label} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
-                    <p className="text-xs leading-snug text-[#737373]" title={label}>{label}</p>
+                  <div key={label} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5">
+                    <p className="text-xs leading-snug text-[var(--muted)]" title={label}>{label}</p>
                     <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>
                       {st.label}
                     </span>
@@ -499,15 +513,15 @@ export default function Standout() {
               })}
             </div>
 
-            <div className="space-y-2 border-t border-[#E5E5E5] pt-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#171717]">
-                <Layers className="h-3.5 w-3.5 text-[#DC2626]" />
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                <Layers className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                 <span>Collected competitor features ({collectedFeaturesCount})</span>
               </p>
               {competitors.length === 0 ? (
-                <p className="text-xs text-[#737373]">
+                <p className="text-xs text-[var(--muted)]">
                   No Step 3 competitors saved yet.{" "}
-                  <Link to={`/ideas/${id}/competitors`} className="font-semibold text-[#DC2626] underline">
+                  <Link to={`/ideas/${id}/competitors`} className="font-semibold text-[var(--brand)] underline">
                     Collect competitor features in Step 3
                   </Link>{" "}
                   so the ML overlap check can compare yours directly against them.
@@ -515,23 +529,23 @@ export default function Standout() {
               ) : (
                 <div className="space-y-2">
                   {competitors.map((c, idx) => (
-                    <div key={`${c.name || "comp"}-${idx}`} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 text-xs">
+                    <div key={`${c.name || "comp"}-${idx}`} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#171717]">{c.name || `Competitor ${idx + 1}`}</span>
+                        <span className="font-semibold text-[var(--text)]">{c.name || `Competitor ${idx + 1}`}</span>
                         {c.price != null && (
-                          <span className="font-semibold text-[#16A34A]">₹{c.price.toLocaleString()}</span>
+                          <span className="font-semibold text-[var(--success)]">₹{c.price.toLocaleString()}</span>
                         )}
                       </div>
                       {(c.features || []).length > 0 ? (
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {c.features.map((feat, fi) => (
-                            <span key={fi} className="rounded-md border border-[#E5E5E5] bg-white px-2 py-0.5 text-[11px] text-[#525252]">
+                            <span key={fi} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
                               {feat}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1 text-[11px] text-[#737373]">
+                        <p className="mt-1 text-[11px] text-[var(--muted)]">
                           {c.notes || "No feature bullets recorded yet — add them in Step 3."}
                         </p>
                       )}
@@ -546,14 +560,14 @@ export default function Standout() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-[#171717]">Unique features to make your product stand out</h2>
+                  <h2 className="text-base font-semibold text-[var(--text)]">Unique features to make your product stand out</h2>
                   {aiSuggestions?.available && aiSuggestions?.suggestions?.length > 0 && (
-                    <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-semibold text-[#15803D]">
+                    <span className="rounded-full bg-[var(--success-bg)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--success)]">
                       AI tailored for {title || "your idea"}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-[#737373]">
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
                   {aiSugLoading && !(aiSuggestions?.suggestions?.length)
                     ? "Tailoring unique features to your exact idea and Step 3 competitors..."
                     : `Tick features to add them straight to your differentiation plan (${tickedUniqueCount} of ${uniqueCatalog.length} ticked).`}
@@ -564,15 +578,15 @@ export default function Standout() {
                   type="button"
                   onClick={fetchAiSuggestions}
                   disabled={aiSugLoading}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/70 px-3 text-xs font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] disabled:opacity-60"
+                  className={BTN_SECONDARY_SM}
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#DC2626]" />
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                   <span>{aiSugLoading ? "Tailoring..." : "Regenerate with AI"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={tickTopThreeUnique}
-                  className="inline-flex h-8 items-center rounded-lg border border-[#DC2626] bg-white px-3 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50"
+                  className={BTN_SECONDARY_SM}
                 >
                   Tick top 3 unique
                 </button>
@@ -585,29 +599,35 @@ export default function Standout() {
                 return (
                   <label
                     key={uf.title}
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3.5 text-xs transition-colors ${
-                      checked
-                        ? "border-[#DC2626] bg-[#FEE2E2]/50"
-                        : "border-[#E5E5E5] bg-[#FAFAFA] hover:border-[#D4D4D4] hover:bg-white"
+                    className={`relative flex cursor-pointer items-start gap-2.5 rounded-lg p-3.5 text-xs transition-colors ${
+                      checked ? CARD_SELECTED : `${CARD_UNSELECTED} bg-[var(--page)]`
                     }`}
                   >
+                    {checked && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2.5 top-2.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--brand)] text-white"
+                      >
+                        <Check className="h-2.5 w-2.5" />
+                      </span>
+                    )}
                     <input
                       type="checkbox"
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#DC2626]"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]"
                       checked={checked}
                       onChange={() => toggleUniqueFeature(uf)}
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 pr-4">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-[#171717]">{uf.title}</span>
+                        <span className="font-semibold text-[var(--text)]">{uf.title}</span>
                         {uf.hard_to_copy && (
-                          <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">
+                          <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
                             Hard to copy
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-[11px] leading-snug text-[#525252]">{uf.what_to_do}</p>
-                      <p className="mt-1.5 text-[11px] font-medium text-[#737373]">
+                      <p className="mt-1 text-[11px] leading-snug text-[var(--muted)]">{uf.what_to_do}</p>
+                      <p className="mt-1.5 text-[11px] font-medium text-[var(--muted)]">
                         {uf.goal} · One-time ₹{formatInr(uf.one_time_cost)} · Monthly ₹{formatInr(uf.monthly_cost)}
                       </p>
                     </div>
@@ -620,8 +640,8 @@ export default function Standout() {
           <div className={`${card} space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[#171717]">Propose your own features</h2>
-                <p className="text-xs text-[#737373]">
+                <h2 className="text-base font-semibold text-[var(--text)]">Propose your own features</h2>
+                <p className="text-xs text-[var(--muted)]">
                   Add custom features you plan to build and estimate their one-time &amp; monthly costs (cascades to Step 5).
                 </p>
               </div>
@@ -629,16 +649,16 @@ export default function Standout() {
                 type="button"
                 onClick={fetchAiSuggestions}
                 disabled={aiSugLoading}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/70 px-3 text-xs font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] disabled:opacity-60"
+                className={BTN_SECONDARY_SM}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#DC2626]" />
+                <Sparkles className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                 <span>{aiSugLoading ? "Suggesting..." : "AI suggest features"}</span>
               </button>
             </div>
 
-            <form onSubmit={addCustomIdea} className="space-y-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+            <form onSubmit={addCustomIdea} className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
               <div className="grid gap-3 sm:grid-cols-[1.6fr_1fr_1fr]">
-                <label className="text-xs font-medium text-[#525252]">Proposed feature name
+                <label className="text-xs font-medium text-[var(--text)]">Proposed feature name
                   <input
                     type="text"
                     placeholder="e.g. Live Hinglish peer debate room"
@@ -647,7 +667,7 @@ export default function Standout() {
                     onChange={(e) => setCustomName(e.target.value)}
                   />
                 </label>
-                <label className="text-xs font-medium text-[#525252]">One-time ₹
+                <label className="text-xs font-medium text-[var(--text)]">One-time ₹
                   <input
                     type="number"
                     min="0"
@@ -658,7 +678,7 @@ export default function Standout() {
                     onChange={(e) => setCustomCost(e.target.value)}
                   />
                 </label>
-                <label className="text-xs font-medium text-[#525252]">Monthly ₹
+                <label className="text-xs font-medium text-[var(--text)]">Monthly ₹
                   <input
                     type="number"
                     min="0"
@@ -673,15 +693,15 @@ export default function Standout() {
               <button
                 type="submit"
                 disabled={!customName.trim()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#991B1B] disabled:opacity-50"
+                className={BTN_PRIMARY_SM}
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add own feature</span>
               </button>
             </form>
 
             {aiSuggestions && !aiSuggestions.available && (
-              <p className="text-xs text-[#737373]">{aiSuggestions.message}</p>
+              <p className="text-xs text-[var(--muted)]">{aiSuggestions.message}</p>
             )}
           </div>
 
@@ -692,37 +712,40 @@ export default function Standout() {
               className="flex w-full items-center justify-between text-left"
             >
               <div>
-                <h2 className="text-base font-semibold text-[#171717]">Scored standout checklist ({library.length})</h2>
-                <p className="text-xs text-[#737373]">
+                <h2 className="text-base font-semibold text-[var(--text)]">Scored standout checklist ({library.length})</h2>
+                <p className="text-xs text-[var(--muted)]">
                   Optional written-rule boosters that add deterministic points toward Projected score &amp; Uniqueness.
                 </p>
               </div>
-              {showLibrary ? <ChevronUp className="h-4 w-4 text-[#737373]" /> : <ChevronDown className="h-4 w-4 text-[#737373]" />}
+              {showLibrary ? <ChevronUp className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />}
             </button>
 
             {showLibrary && (
-              <div className="space-y-4 border-t border-[#E5E5E5] pt-3">
+              <div className="space-y-4 border-t border-[var(--border-subtle)] pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-2">
-                    {GOALS.map((g) => (
+                    {GOALS.map((g) => {
+                      const selected = goalFilter === g;
+                      return (
                       <button
                         key={g}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => setGoalFilter(g)}
-                        className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                          goalFilter === g
-                            ? "border-[#DC2626] bg-[#FEE2E2] font-semibold text-[#991B1B]"
-                            : "border-[#E5E5E5] bg-white text-[#525252] hover:bg-[#FAFAFA]"
+                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
+                          selected ? CHIP_SELECTED : CHIP_UNSELECTED
                         }`}
                       >
-                        {g}
+                        {selected && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                        <span>{g}</span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-[#525252]">
+                  <label className="flex items-center gap-2 text-xs text-[var(--text)]">
                     <input
                       type="checkbox"
-                      className="accent-[#DC2626]"
+                      className="accent-[var(--brand)]"
                       checked={lowEffortOnly}
                       onChange={(e) => setLowEffortOnly(e.target.checked)}
                     />
@@ -731,7 +754,7 @@ export default function Standout() {
                 </div>
 
                 {visibleLibrary.length === 0 ? (
-                  <p className="text-sm text-[#737373]">
+                  <p className="text-sm text-[var(--muted)]">
                     No checklist items match this filter. Try switching to All or turning off Low effort only.
                   </p>
                 ) : (
@@ -739,41 +762,42 @@ export default function Standout() {
                     {visibleLibrary.map((lib) => {
                       const added = chosenLibIds.has(lib.id);
                       return (
-                        <div key={lib.id} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+                        <div key={lib.id} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <h3 className="text-sm font-semibold text-[#171717]">{lib.title}</h3>
-                                <span className="rounded-full border border-[#E5E5E5] bg-white px-2 py-0.5 text-[11px] text-[#525252]">
+                                <h3 className="text-sm font-semibold text-[var(--text)]">{lib.title}</h3>
+                                <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
                                   {lib.goal}
                                 </span>
-                                <span className="rounded-full bg-[#F5F5F5] px-2 py-0.5 text-[11px] text-[#737373]">
+                                <span className="rounded-full bg-[var(--surface)] border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
                                   {EFFORT_LABEL[lib.effort] || `Effort ${lib.effort}`}
                                 </span>
                                 {lib.matches_weak_point && (
-                                  <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-medium text-[#991B1B]">
-                                    Helps weak spot
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]">
+                                    <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                                    <span>Helps weak spot</span>
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-1 text-xs text-[#171717]">{lib.what_to_do}</p>
-                              <p className="mt-0.5 text-[11px] text-[#737373]">{lib.why_text}</p>
+                              <p className="mt-1 text-xs text-[var(--text)]">{lib.what_to_do}</p>
+                              <p className="mt-0.5 text-[11px] text-[var(--muted)]">{lib.why_text}</p>
                             </div>
                             <button
                               type="button"
                               disabled={added}
                               onClick={() => addLibraryIdea(lib)}
-                              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold ${
+                              className={
                                 added
-                                  ? "bg-[#DCFCE7] text-[#15803D]"
-                                  : "bg-[#DC2626] text-white hover:bg-[#991B1B]"
-                              }`}
+                                  ? "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[var(--success-bg)] px-3 text-xs font-semibold text-[var(--success)]"
+                                  : BTN_PRIMARY_SM
+                              }
                             >
-                              {!added && <Plus className="h-3.5 w-3.5" />}
+                              {added ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                               <span>{added ? "Added" : "Add to plan"}</span>
                             </button>
                           </div>
-                          <div className="mt-2 flex flex-wrap gap-4 border-t border-[#E5E5E5] pt-2 text-[11px] text-[#737373]">
+                          <div className="mt-2 flex flex-wrap gap-4 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--muted)]">
                             <span>One-time: ₹{formatInr(lib.one_time_cost)}</span>
                             <span>Monthly: ₹{formatInr(lib.monthly_cost)}</span>
                             <span>+{lib.points} pts{lib.needs_proof ? " (needs proof)" : ""}</span>
@@ -791,14 +815,14 @@ export default function Standout() {
         {/* Right column: Estimates + ML & AI Judge + Budgets + Chosen Plan */}
         <div className="space-y-4">
           <div className={card}>
-            <p className="mb-2.5 text-sm font-semibold text-[#171717]">Try a scenario</p>
+            <p className="mb-2.5 text-sm font-semibold text-[var(--text)]">Try a scenario</p>
             <div className="flex flex-wrap gap-2">
               {["Default plan", "Promise proven", "Clear all"].map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => applyScenario(name)}
-                  className="inline-flex h-8 items-center rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA]"
+                  className={BTN_SECONDARY_SM}
                 >
                   {name}
                 </button>
@@ -809,35 +833,35 @@ export default function Standout() {
           <div className={card}>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs font-medium text-[#737373]">Projected potential score</p>
-                <p className="mt-1 text-4xl font-bold tracking-tight text-[#16A34A]" aria-label="Projected score">
+                <p className="text-xs font-medium text-[var(--muted)]">Projected potential score</p>
+                <p className="mt-1 text-4xl font-bold tracking-tight text-[var(--success)]" aria-label="Projected score">
                   {evalRes.newScore}
                 </p>
-                <p className="text-xs text-[#737373]">
+                <p className="text-xs text-[var(--muted)]">
                   From {evalRes.currentScore} (+{evalRes.pointsCounted} of 15 pts counted)
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#737373]">Uniqueness score</p>
-                <p className="mt-1 text-4xl font-bold tracking-tight text-[#171717]" aria-label="Uniqueness score">
+                <p className="text-xs font-medium text-[var(--muted)]">Uniqueness score</p>
+                <p className="mt-1 text-4xl font-bold tracking-tight text-[var(--text)]" aria-label="Uniqueness score">
                   {evalRes.uniqueness}
                 </p>
-                <p className="text-xs text-[#737373]">Out of 95</p>
+                <p className="text-xs text-[var(--muted)]">Out of 95</p>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#E5E5E5] pt-3 text-sm">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-3 text-sm">
               <div>
-                <span className="text-xs text-[#737373]">One-time cost</span>
-                <p className="font-semibold text-[#171717]">₹{formatInr(evalRes.oneTimeCost)}</p>
+                <span className="text-xs text-[var(--muted)]">One-time cost</span>
+                <p className="font-semibold text-[var(--text)]">₹{formatInr(evalRes.oneTimeCost)}</p>
               </div>
               <div>
-                <span className="text-xs text-[#737373]">Monthly cost</span>
-                <p className="font-semibold text-[#171717]">₹{formatInr(evalRes.monthlyCost)}</p>
+                <span className="text-xs text-[var(--muted)]">Monthly cost</span>
+                <p className="font-semibold text-[var(--text)]">₹{formatInr(evalRes.monthlyCost)}</p>
               </div>
             </div>
 
-            <p className="mt-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5 text-xs text-[#737373]">
+            <p className="mt-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5 text-xs text-[var(--muted)]">
               Estimates only — chosen one-time &amp; monthly costs cascade automatically into Step 5 (Improve &amp; price).
             </p>
           </div>
@@ -845,11 +869,11 @@ export default function Standout() {
           <div className={`${card} space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
-                  <Brain className="h-4 w-4 text-[#DC2626]" />
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
+                  <Brain className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                   <span>ML &amp; AI judge on your estimates</span>
                 </h2>
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-[var(--muted)]">
                   Uses dense semantic concept embeddings + subword TF-IDF cosine similarity + AI review to catch synonym overlaps.
                 </p>
               </div>
@@ -857,39 +881,40 @@ export default function Standout() {
                 type="button"
                 onClick={runJudge}
                 disabled={judgeLoading}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#991B1B] disabled:opacity-60"
+                className={BTN_PRIMARY_SM}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{judgeLoading ? "Judging..." : "Judge estimates"}</span>
               </button>
             </div>
 
             {judgeResult && (
-              <div className="space-y-3 border-t border-[#E5E5E5] pt-3 text-xs">
+              <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#FEE2E2] px-2.5 py-1 font-semibold text-[#991B1B]">
-                    ML distinctness: {judgeResult.ml_novelty_score}%
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-bg)] px-2.5 py-1 font-semibold text-[var(--accent)]">
+                    <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                    <span>ML distinctness: {judgeResult.ml_novelty_score}%</span>
                   </span>
                   {judgeResult.embedding_mode && (
-                    <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1 text-[10px] font-medium text-[#525252]">
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-1 text-[10px] font-medium text-[var(--muted)]">
                       {judgeResult.embedding_mode}
                     </span>
                   )}
                   {judgeResult.ai_available && judgeResult.ai_verdict && (
-                    <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 font-semibold text-[#15803D]">
+                    <span className="rounded-full bg-[var(--success-bg)] px-2.5 py-1 font-semibold text-[var(--success)]">
                       {judgeResult.ai_verdict} ({judgeResult.realism_score}/100)
                     </span>
                   )}
                 </div>
 
                 {judgeResult.estimate_critique && (
-                  <p className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-2.5 text-[#171717]">
+                  <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5 text-[var(--text)]">
                     {judgeResult.estimate_critique}
                   </p>
                 )}
 
                 {judgeResult.ml_checks?.length > 0 && (
-                  <ul className="list-disc space-y-1 pl-4 text-[#737373]">
+                  <ul className="list-disc space-y-1 pl-4 text-[var(--muted)]">
                     {judgeResult.ml_checks.map((chk, idx) => (
                       <li key={idx}>{chk}</li>
                     ))}
@@ -898,7 +923,7 @@ export default function Standout() {
 
                 {judgeResult.ml_items?.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="font-semibold text-[#171717]">Per-feature differentiation check</p>
+                    <p className="font-semibold text-[var(--text)]">Per-feature differentiation check</p>
                     {judgeResult.ml_items.map((mi, idx) => {
                       const aiItem = (judgeResult.item_judgments || []).find(
                         (j) => j.title.trim().toLowerCase() === mi.title.trim().toLowerCase(),
@@ -907,34 +932,35 @@ export default function Standout() {
                         (p) => p.is_custom && p.title.trim().toLowerCase() === mi.title.trim().toLowerCase(),
                       );
                       return (
-                        <div key={`${mi.title}-${idx}`} className="rounded-lg border border-[#E5E5E5] bg-white p-2.5">
+                        <div key={`${mi.title}-${idx}`} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-1">
-                            <span className="font-semibold text-[#171717]">{mi.title}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            <span className="font-semibold text-[var(--text)]">{mi.title}</span>
+                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               mi.max_overlap_pct >= 55
-                                ? "bg-[#FEE2E2] text-[#991B1B]"
+                                ? "bg-[var(--danger-bg)] text-[var(--danger)]"
                                 : mi.max_overlap_pct >= 25
-                                  ? "bg-[#FEF3C7] text-[#B45309]"
-                                  : "bg-[#DCFCE7] text-[#15803D]"
+                                  ? "bg-[var(--warning-bg)] text-[var(--warning)]"
+                                  : "bg-[var(--success-bg)] text-[var(--success)]"
                             }`}>
-                              {mi.novelty_label} ({mi.max_overlap_pct}% overlap)
+                              {mi.max_overlap_pct >= 55 && <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />}
+                              <span>{mi.novelty_label} ({mi.max_overlap_pct}% overlap)</span>
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-[#737373]">
-                            Copy risk: <b className="text-[#171717]">{mi.copy_risk}</b>
+                          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                            Copy risk: <b className="text-[var(--text)]">{mi.copy_risk}</b>
                             {mi.matched_competitor && ` · Closest to ${mi.matched_competitor}`}
                             {mi.matched_concepts?.length > 0 && ` · Shared themes: ${mi.matched_concepts.join(", ")}`}
                           </p>
                           {aiItem && (
-                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F5F5F5] pt-1.5">
-                              <span className="text-[11px] text-[#171717]">
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-1.5">
+                              <span className="text-[11px] text-[var(--text)]">
                                 <b>{aiItem.verdict}:</b> {aiItem.reason}
                               </span>
                               {isCustom && (
                                 <button
                                   type="button"
                                   onClick={() => applyAiCost(aiItem)}
-                                  className="shrink-0 rounded-md border border-[#DC2626] px-2 py-0.5 text-[10px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50"
+                                  className={BTN_SECONDARY_XS}
                                 >
                                   Apply ₹{formatInr(aiItem.suggested_one_time_cost)} / ₹{formatInr(aiItem.suggested_monthly_cost)}/mo
                                 </button>
@@ -948,7 +974,7 @@ export default function Standout() {
                 )}
 
                 {judgeResult.next_actions?.length > 0 && (
-                  <div className="rounded-lg border border-[#FEF3C7] bg-[#FFFBEB] p-2.5 text-[#92400E]">
+                  <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-bg)] p-2.5 text-[var(--warning)]">
                     <p className="font-semibold">Next before Step 5:</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-4">
                       {judgeResult.next_actions.map((act, i) => <li key={i}>{act}</li>)}
@@ -960,15 +986,16 @@ export default function Standout() {
           </div>
 
           <div className={`${card} space-y-4`}>
-            <h2 className="text-base font-semibold text-[#171717]">Your improvement budgets</h2>
+            <h2 className="text-base font-semibold text-[var(--text)]">Your improvement budgets</h2>
             {[
               { label: "One-time budget (₹)", value: oneTimeBudget, setter: setOneTimeBudget, step: 5000, placeholder: "e.g. 30000" },
               { label: "Monthly budget (₹)", value: monthlyBudget, setter: setMonthlyBudget, step: 1000, placeholder: "e.g. 5000" },
             ].map((b) => {
               const sliderVal = Math.min(500000, Math.max(0, Number(b.value) || 0));
+              const pct = Math.round((sliderVal / 500000) * 100);
               return (
-                <div key={b.label} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                  <label className="block text-xs font-medium text-[#171717]">{b.label}
+                <div key={b.label} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                  <label className="block text-xs font-medium text-[var(--text)]">{b.label}
                     <input
                       type="number"
                       min="0"
@@ -984,11 +1011,12 @@ export default function Standout() {
                     max={500000}
                     step={b.step}
                     aria-label={`${b.label} slider`}
-                    className="mt-2.5 w-full cursor-pointer accent-[#DC2626]"
+                    style={{ "--slider-pct": `${pct}%` }}
+                    className="brand-slider mt-3 w-full"
                     value={sliderVal}
                     onChange={(e) => b.setter(e.target.value)}
                   />
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#737373]">
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--muted)]">
                     <span>₹0</span>
                     <span>₹5,00,000</span>
                   </div>
@@ -998,38 +1026,38 @@ export default function Standout() {
           </div>
 
           <div className={`${card} space-y-3`}>
-            <h2 className="text-base font-semibold text-[#171717]">Chosen plan &amp; proposed features ({planItems.length})</h2>
+            <h2 className="text-base font-semibold text-[var(--text)]">Chosen plan &amp; proposed features ({planItems.length})</h2>
             {planItems.length === 0 ? (
-              <p className="text-sm text-[#737373]">No features proposed yet. Add your own or try AI suggest features.</p>
+              <p className="text-sm text-[var(--muted)]">No features proposed yet. Add your own or try AI suggest features.</p>
             ) : (
               <ul className="space-y-2">
                 {planItems.map((it) => {
                   const isEditingThis = it.is_custom && editingCustomKey === it.key;
                   return (
-                  <li key={it.key} className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 text-sm">
+                  <li key={it.key} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3 text-sm">
                     {isEditingThis ? (
                       <div className="space-y-2 text-xs">
                         <input
                           type="text"
-                          className="h-8 w-full rounded-lg border border-[#D4D4D4] bg-white px-2.5 text-xs text-[#171717] focus:border-[#DC2626]"
+                          className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                           value={it.title}
                           onChange={(e) => updateCustomItem(it.key, "title", e.target.value)}
                         />
                         <div className="grid grid-cols-2 gap-2">
-                          <label className="text-[#525252]">One-time ₹
+                          <label className="text-[var(--muted)]">One-time ₹
                             <input
                               type="number"
                               min="0"
-                              className="mt-1 h-8 w-full rounded-lg border border-[#D4D4D4] bg-white px-2 text-xs text-[#171717] focus:border-[#DC2626]"
+                              className="mt-1 h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                               value={it.one_time_cost}
                               onChange={(e) => updateCustomItem(it.key, "one_time_cost", e.target.value)}
                             />
                           </label>
-                          <label className="text-[#525252]">Monthly ₹
+                          <label className="text-[var(--muted)]">Monthly ₹
                             <input
                               type="number"
                               min="0"
-                              className="mt-1 h-8 w-full rounded-lg border border-[#D4D4D4] bg-white px-2 text-xs text-[#171717] focus:border-[#DC2626]"
+                              className="mt-1 h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--text)] focus:border-[var(--brand)]"
                               value={it.monthly_cost}
                               onChange={(e) => updateCustomItem(it.key, "monthly_cost", e.target.value)}
                             />
@@ -1038,7 +1066,7 @@ export default function Standout() {
                         <button
                           type="button"
                           onClick={() => setEditingCustomKey(null)}
-                          className="h-7 rounded-md border border-[#16A34A] bg-white px-2.5 text-xs font-semibold text-[#16A34A] hover:bg-[#DCFCE7]/50"
+                          className={BTN_SECONDARY_XS}
                         >
                           Done
                         </button>
@@ -1046,15 +1074,16 @@ export default function Standout() {
                     ) : (
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-semibold text-[#171717]">
+                          <p className="font-semibold text-[var(--text)]">
                             {it.title}{" "}
                             {it.is_custom && (
-                              <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-semibold text-[#991B1B]">
-                                Proposed feature
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                                <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                                <span>Stand out</span>
                               </span>
                             )}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#737373]">
+                          <p className="mt-0.5 text-xs text-[var(--muted)]">
                             One-time ₹{formatInr(it.one_time_cost)} · Monthly ₹{formatInr(it.monthly_cost)}
                             {!it.is_custom && ` · ${it.points} pts`}
                           </p>
@@ -1064,28 +1093,25 @@ export default function Standout() {
                             <button
                               type="button"
                               onClick={() => setEditingCustomKey(it.key)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] hover:text-[#171717]"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]"
                             >
-                              <Pencil className="h-3 w-3" />
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
                               <span>Edit</span>
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => removeItem(it.key)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#DC2626] hover:underline"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Remove</span>
-                          </button>
+                          <ConfirmRemoveButton
+                            ariaLabel={`Remove ${it.title}`}
+                            isNonEmpty={Boolean((it.title || "").trim())}
+                            onConfirm={() => removeItem(it.key)}
+                          />
                         </div>
                       </div>
                     )}
                     {it.needs_proof && (
-                      <label className="mt-2 flex items-center gap-2 text-xs text-[#525252]">
+                      <label className="mt-2 flex items-center gap-2 text-xs text-[var(--muted)]">
                         <input
                           type="checkbox"
-                          className="accent-[#DC2626]"
+                          className="accent-[var(--brand)]"
                           checked={Boolean(it.proven)}
                           onChange={() => toggleProven(it.key)}
                         />
@@ -1100,17 +1126,17 @@ export default function Standout() {
           </div>
 
           <div className={card}>
-            <h2 className="mb-2 text-base font-semibold text-[#171717]">Reality check</h2>
+            <h2 className="mb-2 text-base font-semibold text-[var(--text)]">Reality check</h2>
             {evalRes.warnings.length === 0 ? (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-[#16A34A]">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--success)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>No warnings triggered.</span>
               </p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {evalRes.warnings.map((w) => (
-                  <li key={w.code} className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2] p-2.5 text-[#991B1B]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                  <li key={w.code} className={ALERT_DANGER}>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{w.message}</span>
                   </li>
                 ))}
@@ -1118,27 +1144,32 @@ export default function Standout() {
             )}
           </div>
 
-          {error && <p className="text-sm font-medium text-[#DC2626]">{error}</p>}
-          {msg && <p className="text-sm font-medium text-[#16A34A]">{msg}</p>}
+          {error && (
+            <div className={`text-sm font-medium ${ALERT_DANGER}`}>
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+          {msg && <p className="text-sm font-medium text-[var(--success)]">{msg}</p>}
 
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={save}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50 disabled:opacity-50"
+              className={BTN_SECONDARY}
             >
-              <Save className="h-4 w-4" />
+              <Save className="h-4 w-4" aria-hidden="true" />
               <span>{busy ? "Saving..." : "Save"}</span>
             </button>
             <button
               type="button"
               onClick={next}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B] disabled:opacity-50"
+              className={BTN_PRIMARY}
             >
               <span>Next: improve and price</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -22,10 +22,17 @@ import {
 } from "lucide-react";
 import { api, getToken } from "../lib/api";
 import { formatInr } from "../lib/pricing";
+import {
+  ALERT_DANGER,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_SELECTED,
+  CARD_UNSELECTED,
+} from "../lib/semanticTokens";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const card =
-  "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+  "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 const DEPTH_CHOICES = [
   { key: "brief", label: "Brief", desc: "5 chapters · ~5 body pages (+ cover & appendix)" },
@@ -40,10 +47,10 @@ const MODEL_CHOICES = [
 
 function VerdictBadge({ label }) {
   const low = (label || "").toLowerCase();
-  let cls = "border-[#DC2626]/30 bg-[#FEE2E2] text-[#991B1B]";
-  if (low === "go") cls = "border-[#16A34A]/30 bg-[#DCFCE7] text-[#166534]";
+  let cls = "border-[var(--brand)]/30 bg-[var(--danger-bg)] text-[var(--brand-hover)]";
+  if (low === "go") cls = "border-[var(--success)]/30 bg-[var(--success-bg)] text-[#166534]";
   else if (low.includes("conditional"))
-    cls = "border-[#F59E0B]/30 bg-[#FEF3C7] text-[#92400E]";
+    cls = "border-[#F59E0B]/30 bg-[var(--warning-bg)] text-[#92400E]";
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tracking-wide ${cls}`}
@@ -78,8 +85,8 @@ function FactCitationBar({ factIds, factsMap, refIndexMap, activeFactId, onToggl
               onClick={() => onToggle(isOpen ? null : fid)}
               className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
                 isOpen
-                  ? "bg-[#DC2626] text-white"
-                  : "bg-[#F5F5F5] text-[#737373] hover:bg-[#FEE2E2] hover:text-[#991B1B]"
+                  ? "bg-[var(--brand)] text-white"
+                  : "bg-[var(--page)] text-[var(--muted)] hover:bg-[var(--danger-bg)] hover:text-[var(--brand-hover)]"
               }`}
               title={lbl ? `${lbl} — click to verify` : `Click to inspect ${fid}`}
             >
@@ -89,14 +96,14 @@ function FactCitationBar({ factIds, factsMap, refIndexMap, activeFactId, onToggl
         })}
       </div>
       {belongsHere && activeMeta && (
-        <div className="mt-2 rounded-lg border border-[#DC2626]/20 bg-[#FEF2F2]/70 px-3 py-2 text-xs text-[#171717]">
+        <div className="mt-2 rounded-lg border border-[var(--brand)]/20 bg-[var(--brand-tint)]/70 px-3 py-2 text-xs text-[var(--text)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-[#991B1B]">{activeMeta.label}</span>
-            <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[#525252]">
+            <span className="font-semibold text-[var(--brand-hover)]">{activeMeta.label}</span>
+            <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
               {activeMeta.source_step} · {activeMeta.status}
             </span>
           </div>
-          <p className="mt-1 font-medium text-[#171717]">{activeMeta.display}</p>
+          <p className="mt-1 font-medium text-[var(--text)]">{activeMeta.display}</p>
         </div>
       )}
     </div>
@@ -125,7 +132,7 @@ function ReportBlock({ block, factsMap, refIndexMap, activeFactId, onToggleFact 
         <ul className="space-y-2 text-sm text-[#262626]">
           {(block.items || []).map((item, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand)]" />
               <span className="leading-relaxed">{cleanFactArtifacts(item)}</span>
             </li>
           ))}
@@ -147,13 +154,13 @@ function ReportBlock({ block, factsMap, refIndexMap, activeFactId, onToggleFact 
     return (
       <div>
         {block.title && (
-          <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[#171717]">
+          <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--text)]">
             {block.title}
           </h4>
         )}
-        <div className="overflow-x-auto rounded-lg border border-[#E5E5E5]">
-          <table className="min-w-full divide-y divide-[#E5E5E5] text-left text-xs sm:text-sm">
-            <thead className="bg-[#171717] text-white">
+        <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+          <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-xs sm:text-sm">
+            <thead className="bg-[var(--text)] text-white">
               <tr>
                 {headers.map((h, i) => (
                   <th key={i} className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
@@ -162,14 +169,14 @@ function ReportBlock({ block, factsMap, refIndexMap, activeFactId, onToggleFact 
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5] bg-white">
+            <tbody className="divide-y divide-[var(--border-subtle)] bg-white">
               {rows.map((row, rIdx) => (
-                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[#FAFAFA]" : "bg-white"}>
+                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[var(--page)]" : "bg-white"}>
                   {row.map((cell, cIdx) => (
                     <td
                       key={cIdx}
                       className={`px-3.5 py-2.5 align-top ${
-                        cIdx === 0 ? "font-medium text-[#171717]" : "text-[#404040]"
+                        cIdx === 0 ? "font-medium text-[var(--text)]" : "text-[#404040]"
                       }`}
                     >
                       {cleanFactArtifacts(cell)}
@@ -181,13 +188,13 @@ function ReportBlock({ block, factsMap, refIndexMap, activeFactId, onToggleFact 
           </table>
         </div>
         {block.note && (
-          <p className="mt-1.5 text-[11px] italic text-[#737373]">
+          <p className="mt-1.5 text-[11px] italic text-[var(--muted)]">
             {cleanFactArtifacts(block.note)}
           </p>
         )}
         {block.takeaway && (
-          <div className="mt-2 rounded-r-lg border-l-3 border-[#DC2626] bg-[#FEF2F2]/70 px-3 py-2 text-xs text-[#171717]">
-            <span className="font-semibold text-[#991B1B]">Takeaway: </span>
+          <div className="mt-2 rounded-r-lg border-l-3 border-[var(--brand)] bg-[var(--brand-tint)]/70 px-3 py-2 text-xs text-[var(--text)]">
+            <span className="font-semibold text-[var(--brand-hover)]">Takeaway: </span>
             <span>{cleanFactArtifacts(block.takeaway)}</span>
             {block.takeaway_fact_ids?.length > 0 && (
               <FactCitationBar
@@ -213,10 +220,10 @@ function ReportBlock({ block, factsMap, refIndexMap, activeFactId, onToggleFact 
 
   if (block.type === "callout") {
     const toneMap = {
-      positive: "border-[#16A34A] bg-[#F0FDF4] text-[#166534]",
-      warning: "border-[#D97706] bg-[#FFFBEB] text-[#92400E]",
-      critical: "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]",
-      info: "border-[#DC2626] bg-[#FAFAFA] text-[#171717]",
+      positive: "border-[var(--success)] bg-[#F0FDF4] text-[#166534]",
+      warning: "border-[var(--warning)] bg-[#FFFBEB] text-[#92400E]",
+      critical: "border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand-hover)]",
+      info: "border-[var(--brand)] bg-[var(--page)] text-[var(--text)]",
     };
     const cls = toneMap[block.tone] || toneMap.info;
     return (
@@ -554,8 +561,8 @@ export default function AiReportDashboard({
   if (loading) {
     return (
       <div className={card}>
-        <div className="flex items-center gap-2 text-sm text-[#737373]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#DC2626]" />
+        <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" />
           <span>Loading saved AI validation report...</span>
         </div>
       </div>
@@ -570,27 +577,27 @@ export default function AiReportDashboard({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#FEE2E2] text-[#DC2626]">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--danger-bg)] text-[var(--brand)]">
                   <Sparkles className="h-4 w-4" />
                 </span>
-                <h2 className="text-lg font-bold text-[#171717]">
+                <h2 className="text-lg font-bold text-[var(--text)]">
                   AI Business Validation Report Generator
                 </h2>
               </div>
-              <p className="mt-1 text-xs text-[#737373]">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Generates a structured 5–15 page founder dossier grounded strictly in your verified Steps 1–7 records.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {versions.length > 0 && (
-                <div className="flex items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5 text-xs">
-                  <History className="h-3.5 w-3.5 text-[#737373]" />
+                <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-1.5 text-xs">
+                  <History className="h-3.5 w-3.5 text-[var(--muted)]" />
                   <select
                     aria-label="Report version history"
                     value={report?.id || ""}
                     onChange={(e) => loadSpecificReport(Number(e.target.value))}
-                    className="bg-transparent font-medium text-[#171717] focus:outline-none"
+                    className="bg-transparent font-medium text-[var(--text)] focus:outline-none"
                   >
                     {versions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -606,9 +613,9 @@ export default function AiReportDashboard({
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-3.5 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50"
+                  className={BTN_SECONDARY}
                 >
-                  <Download className="h-4 w-4" />
+                  <Download className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                   <span>{downloadingPdf ? "Exporting..." : "Download Full PDF"}</span>
                 </button>
               ) : null}
@@ -617,17 +624,19 @@ export default function AiReportDashboard({
                 type="button"
                 onClick={() => handleGenerate(Boolean(report))}
                 disabled={generating}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B] disabled:opacity-60"
+                className={BTN_PRIMARY}
               >
                 {generating ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                 )}
                 <span>
                   {generating
                     ? depth === "detailed"
-                      ? "Generating 12 Chapters..."
+                      ? "Generating 14 Chapters..."
+                      : depth === "brief"
+                      ? "Generating 5 Chapters..."
                       : "Generating 10 Chapters..."
                     : report
                     ? "Generate New Version"
@@ -638,9 +647,9 @@ export default function AiReportDashboard({
           </div>
 
           {/* Depth & Model selectors */}
-          <div className="grid gap-3 border-t border-[#E5E5E5] pt-4 md:grid-cols-2">
+          <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-4 md:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#737373]">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                 Report Depth
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -650,15 +659,22 @@ export default function AiReportDashboard({
                     <button
                       key={d.key}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setDepth(d.key)}
-                      className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                        active
-                          ? "border-[#DC2626] bg-[#FEE2E2]/70 text-[#991B1B]"
-                          : "border-[#E5E5E5] bg-[#FAFAFA] text-[#171717] hover:bg-white"
+                      className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
+                        active ? CARD_SELECTED : `${CARD_UNSELECTED} bg-[var(--page)]`
                       }`}
                     >
-                      <div className="text-xs font-bold">{d.label}</div>
-                      <div className="text-[11px] opacity-80">{d.desc}</div>
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2 top-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--brand)] text-white"
+                        >
+                          <Check className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      <div className="pr-5 text-xs font-bold text-[var(--text)]">{d.label}</div>
+                      <div className="text-[11px] text-[var(--muted)]">{d.desc}</div>
                     </button>
                   );
                 })}
@@ -666,7 +682,7 @@ export default function AiReportDashboard({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#737373]">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                 AI Reasoning Model Tier
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -676,15 +692,22 @@ export default function AiReportDashboard({
                     <button
                       key={m.key}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setModelTier(m.key)}
-                      className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                        active
-                          ? "border-[#DC2626] bg-[#FEE2E2]/70 text-[#991B1B]"
-                          : "border-[#E5E5E5] bg-[#FAFAFA] text-[#171717] hover:bg-white"
+                      className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
+                        active ? CARD_SELECTED : `${CARD_UNSELECTED} bg-[var(--page)]`
                       }`}
                     >
-                      <div className="text-xs font-bold">{m.label}</div>
-                      <div className="text-[11px] opacity-80">{m.desc}</div>
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2 top-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--brand)] text-white"
+                        >
+                          <Check className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      <div className="pr-5 text-xs font-bold text-[var(--text)]">{m.label}</div>
+                      <div className="text-[11px] text-[var(--muted)]">{m.desc}</div>
                     </button>
                   );
                 })}
@@ -694,21 +717,21 @@ export default function AiReportDashboard({
 
           {/* Live Polling Progress */}
           {generating && jobStatus && (
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#DC2626]" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" aria-hidden="true" />
                   <span>
                     Running AI synthesis ({jobStatus.completed_calls}/{jobStatus.total_calls || 5} calls ·{" "}
                     {jobStatus.completed_sections}/{jobStatus.total_sections} chapters)
                   </span>
                 </div>
-                <span className="text-xs font-medium text-[#525252]">
+                <span className="text-xs font-medium text-[var(--muted)]">
                   You can navigate away and return without losing progress.
                 </span>
               </div>
               <div
-                className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"
+                className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--track)]"
                 role="progressbar"
                 aria-label="AI synthesis progress"
                 aria-valuemin={0}
@@ -723,7 +746,7 @@ export default function AiReportDashboard({
                 )}
               >
                 <div
-                  className="h-full bg-[#DC2626] transition-all duration-300"
+                  className="h-full bg-[var(--brand)] transition-all duration-300"
                   style={{
                     width: `${Math.max(
                       8,
@@ -745,7 +768,7 @@ export default function AiReportDashboard({
                     return (
                       <span
                         key={s.section_id}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#B91C1C] bg-white px-2 py-0.5 text-[11px] font-medium text-[#B91C1C]"
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--danger)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--danger)]"
                       >
                         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>Ch {idx + 1}</span>
@@ -753,7 +776,7 @@ export default function AiReportDashboard({
                           type="button"
                           onClick={() => handleRegenerateChapter(s.section_id, jobStatus.id)}
                           disabled={regenBusyId === s.section_id}
-                          className="ml-0.5 rounded font-semibold text-[#B91C1C] underline hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 focus-visible:ring-offset-1 disabled:opacity-50"
+                          className="ml-0.5 rounded font-semibold text-[var(--danger)] underline hover:opacity-80 disabled:opacity-50"
                         >
                           {regenBusyId === s.section_id ? "Retrying..." : "Retry"}
                         </button>
@@ -766,10 +789,10 @@ export default function AiReportDashboard({
                       aria-current={isProcessing ? "step" : undefined}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                         isCompleted
-                          ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                          ? "border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]"
                           : isProcessing
-                          ? "animate-pulse border-[#DC2626] bg-[#DC2626] font-semibold text-white"
-                          : "border-[#E5E7EB] bg-[#F3F4F6] text-[#4B5563]"
+                          ? "animate-pulse border-[var(--brand)] bg-[var(--brand)] font-semibold text-white"
+                          : "border-[var(--border-subtle)] bg-[var(--track)] text-[var(--muted-chip)]"
                       }`}
                     >
                       {isCompleted ? (
@@ -791,7 +814,7 @@ export default function AiReportDashboard({
           {!generating && report?.is_stale && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-4 text-sm">
               <div className="flex items-start gap-2.5 text-[#92400E]">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" />
                 <div>
                   <p className="font-semibold">Newer business data detected since v{report.report_version}</p>
                   <p className="text-xs opacity-90">{report.stale_reason}</p>
@@ -801,7 +824,7 @@ export default function AiReportDashboard({
                 <button
                   type="button"
                   onClick={() => handleRegenerate("affected")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D97706] bg-white px-3 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7]/40"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--warning)] bg-white px-3 text-xs font-semibold text-[#92400E] hover:bg-[var(--warning-bg)]/40"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>Update Affected Chapters</span>
@@ -809,7 +832,7 @@ export default function AiReportDashboard({
                 <button
                   type="button"
                   onClick={() => handleRegenerate("full")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white hover:bg-[#991B1B]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 text-xs font-semibold text-white hover:bg-[var(--brand-hover)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Rebuild Full Report</span>
@@ -819,8 +842,9 @@ export default function AiReportDashboard({
           )}
 
           {error && (
-            <div className="rounded-lg border border-[#DC2626]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-sm font-medium text-[#DC2626]">
-              {error}
+            <div className={`text-sm font-medium ${ALERT_DANGER}`}>
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
         </div>
@@ -829,38 +853,38 @@ export default function AiReportDashboard({
       {/* Empty State if no report generated yet */}
       {!report || !sections.length ? (
         <div className={`${card} text-center py-12`}>
-          <FileText className="mx-auto h-10 w-10 text-[#DC2626]/70" />
-          <h3 className="mt-3 text-base font-bold text-[#171717]">
+          <FileText className="mx-auto h-10 w-10 text-[var(--brand)]/70" />
+          <h3 className="mt-3 text-base font-bold text-[var(--text)]">
             No AI Validation Dossier Generated Yet
           </h3>
-          <p className="mx-auto mt-1.5 max-w-md text-sm text-[#737373]">
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--muted)]">
             Choose Brief (5 chapters), Standard (10 chapters), or Detailed (14 chapters) above and click{" "}
-            <strong className="text-[#171717]">Generate AI Report</strong> to produce your verified report, PDF, and investor share link.
+            <strong className="text-[var(--text)]">Generate AI Report</strong> to produce your verified report, PDF, and investor share link.
           </p>
         </div>
       ) : (
         <>
           {/* Dossier Overview Card */}
-          <div className={`${card} border-t-4 border-t-[#DC2626]`}>
+          <div className={`${card} border-t-4 border-t-[var(--brand)]`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <VerdictBadge label={verdict.label} />
-                  <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#525252]">
+                  <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
                     v{report.report_version} · {report.depth} ({repPayload.page_estimate || "8–10 pages"})
                   </span>
                   {report.reused_from_cache && !isPublic && (
-                    <span className="rounded-full bg-[#F5F5F5] px-2.5 py-0.5 text-[11px] text-[#737373]">
+                    <span className="rounded-full bg-[var(--page)] px-2.5 py-0.5 text-[11px] text-[var(--muted)]">
                       Saved snapshot
                     </span>
                   )}
                 </div>
-                <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-[#171717]">
+                <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-[var(--text)]">
                   {isPublic
                     ? report.idea_title
                     : report.fact_pack?.idea_profile?.title || "Business Validation Dossier"}
                 </h2>
-                <p className="mt-1 text-sm text-[#525252]">
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   {verdict.reason ||
                     "Full feasibility verdict synthesized strictly from deterministic EvaRisk calculations and customer validation tests."}
                 </p>
@@ -871,7 +895,7 @@ export default function AiReportDashboard({
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#991B1B]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--brand)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-hover)]"
                 >
                   <Download className="h-4 w-4" />
                   <span>{downloadingPdf ? "Downloading..." : "Download PDF Copy"}</span>
@@ -881,54 +905,54 @@ export default function AiReportDashboard({
 
             {/* Key KPI Strip */}
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#737373]">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Success Rate
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[#16A34A]">
+                <p className="mt-1 text-2xl font-bold text-[var(--success)]">
                   {verdict.success_rate ?? "—"}%
                 </p>
-                <p className="text-[11px] text-[#737373]">{verdict.confidence} confidence</p>
+                <p className="text-[11px] text-[var(--muted)]">{verdict.confidence} confidence</p>
               </div>
-              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#737373]">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Potential Score
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[#171717]">
+                <p className="mt-1 text-2xl font-bold text-[var(--text)]">
                   {verdict.potential_score ?? "—"}/100
                 </p>
-                <p className="text-[11px] text-[#737373]">{verdict.potential_band || "Evaluated"}</p>
+                <p className="text-[11px] text-[var(--muted)]">{verdict.potential_band || "Evaluated"}</p>
               </div>
-              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#737373]">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Unit Price / Profit
                 </p>
-                <p className="mt-1 text-xl font-bold text-[#171717]">
+                <p className="mt-1 text-xl font-bold text-[var(--text)]">
                   ₹{formatInr(pricing.final_price || 0)}
                 </p>
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-[var(--muted)]">
                   Margin {pricing.gross_margin_percent ?? 0}% (₹{formatInr(pricing.profit_per_unit || 0)})
                 </p>
               </div>
-              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#737373]">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Total Cash Needed
                 </p>
-                <p className="mt-1 text-xl font-bold text-[#171717]">
+                <p className="mt-1 text-xl font-bold text-[var(--text)]">
                   ₹{formatInr(pricing.cash_needed || 0)}
                 </p>
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-[var(--muted)]">
                   Break-even: {pricing.impossible ? "Impossible" : `${pricing.break_even_units}/mo`}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#737373]">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Full Payback
                 </p>
-                <p className="mt-1 text-xl font-bold text-[#DC2626]">
+                <p className={`mt-1 text-xl font-bold ${pricing.payback_month && pricing.payback_month <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
                   {pricing.payback_month ? `Month ${pricing.payback_month}` : ">36 months"}
                 </p>
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-[var(--muted)]">
                   {repPayload.total_words ? `${repPayload.total_words} words` : "Structured dossier"}
                 </p>
               </div>
@@ -938,27 +962,27 @@ export default function AiReportDashboard({
             {(dimensions.length > 0 || expenses.has_saved || sensitivity.length > 0) && (
               <div className="mt-5 grid gap-4 lg:grid-cols-2">
                 {dimensions.length > 0 && (
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
-                    <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#991B1B]">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
+                    <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[var(--text)]">
                       Step 2 Potential Dimensions
                     </p>
                     <div className="space-y-2">
                       {dimensions.map((d, idx) => {
                         const val = Number(d.value || 0);
                         const wt = Math.round(Number(d.weight || 0) * 100);
-                        const barColor = val >= 65 ? "bg-[#DC2626]" : val >= 45 ? "bg-[#EF4444]" : "bg-[#991B1B]";
+                        const barColor = val >= 65 ? "bg-[var(--success)]" : val >= 45 ? "bg-[var(--warning)]" : "bg-[var(--danger)]";
                         return (
                           <div key={idx} className="grid grid-cols-[120px_1fr_50px] items-center gap-2 text-xs">
-                            <span className="truncate font-medium capitalize text-[#171717]">
+                            <span className="truncate font-medium capitalize text-[var(--text)]">
                               {d.name} ({wt}%)
                             </span>
-                            <div className="h-2.5 overflow-hidden rounded-full bg-[#E5E5E5]">
+                            <div className="h-2.5 overflow-hidden rounded-full bg-[var(--track)]">
                               <div
                                 className={`h-full rounded-full ${barColor}`}
                                 style={{ width: `${Math.max(4, Math.min(100, val))}%` }}
                               />
                             </div>
-                            <span className="text-right font-semibold text-[#171717]">{Math.round(val)}/100</span>
+                            <span className="text-right font-semibold text-[var(--text)]">{Math.round(val)}/100</span>
                           </div>
                         );
                       })}
@@ -967,21 +991,21 @@ export default function AiReportDashboard({
                 )}
 
                 {expenses.has_saved && (
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#991B1B]">
+                      <p className="text-xs font-bold uppercase tracking-wide text-[var(--text)]">
                         Monthly Operating Burn
                       </p>
-                      <span className="text-xs font-semibold text-[#171717]">
+                      <span className="text-xs font-semibold text-[var(--text)]">
                         ₹{formatInr(expenses.grand_monthly_burn || 0)}/mo
                       </span>
                     </div>
                     <div className="space-y-2">
                       {[
-                        { label: "Team & Payroll", val: Number(expenses.team_total || 0), cls: "bg-[#DC2626]" },
-                        { label: "Rent & Space", val: Number(expenses.rent_total || 0), cls: "bg-[#525252]" },
-                        { label: "Servers & Tools", val: Number(expenses.server_total || 0), cls: "bg-[#737373]" },
-                        { label: "Other Fixed", val: Number(expenses.other_total || 0), cls: "bg-[#A3A3A3]" },
+                        { label: "Team & Payroll", val: Number(expenses.team_total || 0), cls: "bg-[var(--brand)]" },
+                        { label: "Rent & Space", val: Number(expenses.rent_total || 0), cls: "bg-[var(--muted)]" },
+                        { label: "Servers & Tools", val: Number(expenses.server_total || 0), cls: "bg-[var(--muted)]" },
+                        { label: "Other Fixed", val: Number(expenses.other_total || 0), cls: "bg-[var(--muted)]" },
                       ].map((row) => {
                         const maxB = Math.max(
                           Number(expenses.team_total || 0),
@@ -993,11 +1017,11 @@ export default function AiReportDashboard({
                         const pct = row.val > 0 ? Math.max(4, (row.val / maxB) * 100) : 2;
                         return (
                           <div key={row.label} className="grid grid-cols-[120px_1fr_68px] items-center gap-2 text-xs">
-                            <span className="truncate font-medium text-[#171717]">{row.label}</span>
-                            <div className="h-2.5 overflow-hidden rounded-full bg-[#E5E5E5]">
+                            <span className="truncate font-medium text-[var(--text)]">{row.label}</span>
+                            <div className="h-2.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
                               <div className={`h-full rounded-full ${row.cls}`} style={{ width: `${pct}%` }} />
                             </div>
-                            <span className="text-right font-semibold text-[#171717]">₹{formatInr(row.val)}</span>
+                            <span className="text-right font-semibold text-[var(--text)]">₹{formatInr(row.val)}</span>
                           </div>
                         );
                       })}
@@ -1006,13 +1030,13 @@ export default function AiReportDashboard({
                 )}
 
                 {sensitivity.length > 0 && (
-                  <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 lg:col-span-2">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5 lg:col-span-2">
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#991B1B]">
+                      <p className="text-xs font-bold uppercase tracking-wide text-[var(--brand-hover)]">
                         Sensitivity Cash Exposure
                       </p>
                       {derivedChecks.budget_cap ? (
-                        <span className="rounded-full border border-[#16A34A]/40 bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+                        <span className="rounded-full border border-[var(--success)]/40 bg-[var(--success-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
                           Stated Budget Cap: ₹{formatInr(derivedChecks.budget_cap)}
                         </span>
                       ) : null}
@@ -1027,18 +1051,18 @@ export default function AiReportDashboard({
                         const cash = sc.cash_needed;
                         const w = cash != null ? Math.max(4, Math.min(100, (Number(cash) / maxCash) * 100)) : 0;
                         const barCls =
-                          sc.key === "best" ? "bg-[#16A34A]" : sc.key === "worst" ? "bg-[#DC2626]" : "bg-[#525252]";
+                          sc.key === "best" ? "bg-[var(--success)]" : sc.key === "worst" ? "bg-[var(--brand)]" : "bg-[var(--muted)]";
                         return (
                           <div key={sc.key} className="grid grid-cols-[160px_1fr_80px] items-center gap-2 text-xs">
-                            <span className="truncate font-medium text-[#171717]">{sc.label}</span>
+                            <span className="truncate font-medium text-[var(--text)]">{sc.label}</span>
                             {cash != null ? (
-                              <div className="h-2.5 overflow-hidden rounded-full bg-[#E5E5E5]">
+                              <div className="h-2.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
                                 <div className={`h-full rounded-full ${barCls}`} style={{ width: `${w}%` }} />
                               </div>
                             ) : (
-                              <span className="text-[11px] font-semibold text-[#DC2626]">Impossible (price &lt;= cost)</span>
+                              <span className="text-[11px] font-semibold text-[var(--brand)]">Impossible (price &lt;= cost)</span>
                             )}
-                            <span className="text-right font-semibold text-[#171717]">
+                            <span className="text-right font-semibold text-[var(--text)]">
                               {cash != null ? `₹${formatInr(cash)}` : "—"}
                             </span>
                           </div>
@@ -1052,14 +1076,14 @@ export default function AiReportDashboard({
 
             {/* Private Sharing Controls */}
             {!isPublic && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
                 <div className="flex items-start gap-2.5">
-                  <Share2 className="mt-0.5 h-4 w-4 text-[#DC2626]" />
+                  <Share2 className="mt-0.5 h-4 w-4 text-[var(--brand)]" />
                   <div>
-                    <p className="text-xs font-bold text-[#171717]">
+                    <p className="text-xs font-bold text-[var(--text)]">
                       Read-Only Partner & Investor Share Link
                     </p>
-                    <p className="text-[11px] text-[#737373]">
+                    <p className="text-[11px] text-[var(--muted)]">
                       Strips respondent emails, contact numbers, device hashes, and API cost telemetry automatically.
                     </p>
                     {shareUrl && (
@@ -1067,7 +1091,7 @@ export default function AiReportDashboard({
                         href={`/r/${report.share_token}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1 inline-block break-all text-xs font-medium text-[#DC2626] underline"
+                        className="mt-1 inline-block break-all text-xs font-medium text-[var(--brand)] underline"
                       >
                         {shareUrl}
                       </a>
@@ -1081,7 +1105,7 @@ export default function AiReportDashboard({
                       <button
                         type="button"
                         onClick={copyShareUrl}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-3 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--brand)] bg-white px-3 text-xs font-semibold text-[var(--brand)] hover:bg-[var(--danger-bg)]/50"
                       >
                         {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                         <span>{copiedShare ? "Copied" : "Copy Link"}</span>
@@ -1090,7 +1114,7 @@ export default function AiReportDashboard({
                         type="button"
                         disabled={shareBusy}
                         onClick={() => handleShareToggle(true, true)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#F5F5F5]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 text-xs font-medium text-[var(--text)] hover:bg-[var(--page)]"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         <span>Rotate</span>
@@ -1099,7 +1123,7 @@ export default function AiReportDashboard({
                         type="button"
                         disabled={shareBusy}
                         onClick={() => handleShareToggle(false)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 text-xs font-medium text-[var(--brand)] hover:bg-[var(--brand-tint)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Revoke</span>
@@ -1110,7 +1134,7 @@ export default function AiReportDashboard({
                       type="button"
                       disabled={shareBusy}
                       onClick={() => handleShareToggle(true, false)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DC2626] bg-white px-3.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--brand)] bg-white px-3.5 text-xs font-semibold text-[var(--brand)] hover:bg-[var(--danger-bg)]/50"
                     >
                       <Link2 className="h-3.5 w-3.5" />
                       <span>{shareBusy ? "Creating..." : "Create Share Link"}</span>
@@ -1126,7 +1150,7 @@ export default function AiReportDashboard({
             <button
               type="button"
               onClick={() => setMobileNavOpen((o) => !o)}
-              className="flex w-full items-center justify-between rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm font-semibold text-[#171717]"
+              className="flex w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3 text-sm font-semibold text-[var(--text)]"
             >
               <span>
                 Jump to Chapter ({Math.max(1, sections.findIndex((s) => s.chapter_number === activeChapter) + 1)}/{sections.length})
@@ -1134,7 +1158,7 @@ export default function AiReportDashboard({
               <ChevronDown className={`h-4 w-4 transition-transform ${mobileNavOpen ? "rotate-180" : ""}`} />
             </button>
             {mobileNavOpen && (
-              <div className="mt-2 rounded-xl border border-[#E5E5E5] bg-white p-2 shadow-sm">
+              <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-2 shadow-sm">
                 {sections.map((s, idx) => (
                   <button
                     key={s.section_id}
@@ -1142,11 +1166,11 @@ export default function AiReportDashboard({
                     onClick={() => scrollToChapter(s.chapter_number)}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium ${
                       activeChapter === s.chapter_number
-                        ? "bg-[#FEE2E2] font-semibold text-[#991B1B]"
-                        : "text-[#525252] hover:bg-[#FAFAFA]"
+                        ? "bg-[var(--brand)] font-semibold text-white"
+                        : "text-[var(--muted)] hover:bg-[var(--page)] hover:text-[var(--text)]"
                     }`}
                   >
-                    <span className="w-6 shrink-0 font-bold text-[#DC2626]">
+                    <span className={`w-6 shrink-0 font-bold ${activeChapter === s.chapter_number ? "text-white" : "text-[var(--muted)]"}`}>
                       {idx + 1}.
                     </span>
                     <span className="truncate">{s.title}</span>
@@ -1161,8 +1185,8 @@ export default function AiReportDashboard({
             {/* Sticky Left Chapter Navigation (Desktop) */}
             <aside className="hidden lg:block">
               <div className="sticky top-6 space-y-4">
-                <div className="rounded-xl border border-[#E5E5E5] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                  <p className="mb-2.5 px-2 text-xs font-bold uppercase tracking-wide text-[#737373]">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                  <p className="mb-2.5 px-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
                     Report Chapters
                   </p>
                   <nav className="space-y-1">
@@ -1175,11 +1199,11 @@ export default function AiReportDashboard({
                           onClick={() => scrollToChapter(s.chapter_number)}
                           className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
                             active
-                              ? "bg-[#FEE2E2] font-semibold text-[#991B1B]"
-                              : "text-[#525252] hover:bg-[#FAFAFA] hover:text-[#171717]"
+                              ? "bg-[var(--brand)] font-semibold text-white"
+                              : "text-[var(--muted)] hover:bg-[var(--page)] hover:text-[var(--text)]"
                           }`}
                         >
-                          <span className="mt-0.5 w-5 shrink-0 font-bold text-[#DC2626]">
+                          <span className={`mt-0.5 w-5 shrink-0 font-bold ${active ? "text-white" : "text-[var(--muted)]"}`}>
                             {idx + 1}.
                           </span>
                           <span className="leading-snug">{s.title}</span>
@@ -1190,8 +1214,8 @@ export default function AiReportDashboard({
                 </div>
 
                 {!isPublic && report.estimated_cost_inr >= 0 && (
-                  <div className="rounded-xl border border-[#E5E5E5] bg-white p-3.5 text-xs text-[#737373]">
-                    <p className="font-semibold text-[#171717]">Run Telemetry</p>
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-3.5 text-xs text-[var(--muted)]">
+                    <p className="font-semibold text-[var(--text)]">Run Telemetry</p>
                     <p className="mt-1">Model: {report.model_name}</p>
                     <p>
                       Tokens: {(report.input_tokens || 0).toLocaleString()} in /{" "}
@@ -1216,14 +1240,14 @@ export default function AiReportDashboard({
                     id={`ai-chapter-${sec.chapter_number}`}
                     className={`${card} scroll-mt-6 space-y-4`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
                             Chapter {idx + 1}
                           </span>
                         </div>
-                        <h3 className="mt-0.5 text-xl font-bold text-[#171717]">
+                        <h3 className="mt-0.5 text-xl font-bold text-[var(--text)]">
                           {sec.title}
                         </h3>
                       </div>
@@ -1233,11 +1257,11 @@ export default function AiReportDashboard({
                           type="button"
                           disabled={isBusy || generating}
                           onClick={() => handleRegenerateChapter(sec.section_id)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 text-xs font-medium text-[#525252] hover:border-[#DC2626]/40 hover:text-[#DC2626] disabled:opacity-50"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--brand)]/40 hover:text-[var(--brand)] disabled:opacity-50"
                           title="Regenerate only this chapter"
                         >
                           {isBusy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#DC2626]" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--brand)]" />
                           ) : (
                             <RefreshCw className="h-3.5 w-3.5" />
                           )}
@@ -1247,7 +1271,7 @@ export default function AiReportDashboard({
                     </div>
 
                     {/* Headline takeaway */}
-                    <div className="rounded-lg border-l-4 border-[#DC2626] bg-[#FEF2F2] px-4 py-2.5 text-sm font-semibold text-[#991B1B]">
+                    <div className="rounded-lg border-l-4 border-[var(--brand)] bg-[var(--brand-tint)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-hover)]">
                       {sec.headline}
                     </div>
 
@@ -1277,8 +1301,8 @@ export default function AiReportDashboard({
                         const zeroY = yAt(0);
                         const pts = vals.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
                         return (
-                          <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
-                            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#991B1B]">
+                          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3.5">
+                            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--brand-hover)]">
                               36-Month Cumulative Net Cash Trajectory
                             </p>
                             <svg viewBox={`0 0 ${w} ${h}`} className="block w-full h-auto">
@@ -1299,15 +1323,15 @@ export default function AiReportDashboard({
 
                     {/* Consolidated Data Gaps & Priority Action */}
                     {sec.chapter_number === 1 && sec.data_gaps?.length > 0 && (
-                      <div className="rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] p-3 text-xs text-[#525252]">
-                        <span className="font-semibold text-[#171717]">Consolidated data gaps: </span>
+                      <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--page)] p-3 text-xs text-[var(--muted)]">
+                        <span className="font-semibold text-[var(--text)]">Consolidated data gaps: </span>
                         {sec.data_gaps.join(" · ")}
                       </div>
                     )}
 
                     {(sec.chapter_number === 1 || sec.chapter_number === 10 || sec.chapter_number === 12) && sec.next_action && (
-                      <div className="flex items-start gap-2 rounded-lg bg-[#FEE2E2]/60 px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
-                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                      <div className="flex items-start gap-2 rounded-lg bg-[var(--danger-bg)]/60 px-3.5 py-2.5 text-xs font-medium text-[var(--brand-hover)]">
+                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand)]" />
                         <span>
                           <strong>Priority action:</strong> {sec.next_action}
                         </span>
@@ -1320,12 +1344,12 @@ export default function AiReportDashboard({
               {/* Sensitivity & Risk Appendix Panel */}
               {sensitivity.length > 0 && (
                 <section className={`${card} space-y-3`}>
-                  <h3 className="text-base font-bold text-[#171717]">
+                  <h3 className="text-base font-bold text-[var(--text)]">
                     Deterministic Sensitivity Matrix (Step 5 Scenarios)
                   </h3>
-                  <div className="overflow-x-auto rounded-lg border border-[#E5E5E5]">
-                    <table className="min-w-full divide-y divide-[#E5E5E5] text-left text-xs sm:text-sm">
-                      <thead className="bg-[#171717] text-white">
+                  <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+                    <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-xs sm:text-sm">
+                      <thead className="bg-[var(--text)] text-white">
                         <tr>
                           <th className="px-3.5 py-2">Scenario</th>
                           <th className="px-3.5 py-2">Break-Even</th>
@@ -1334,22 +1358,22 @@ export default function AiReportDashboard({
                           <th className="px-3.5 py-2">Cash Needed</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5E5E5]">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {sensitivity.map((sc) => (
                           <tr key={sc.key} className="bg-white">
-                            <td className="px-3.5 py-2 font-medium text-[#171717]">
+                            <td className="px-3.5 py-2 font-medium text-[var(--text)]">
                               {sc.label}
                             </td>
-                            <td className="px-3.5 py-2 text-[#525252]">
+                            <td className="px-3.5 py-2 text-[var(--muted)]">
                               {sc.impossible ? "Impossible" : `${sc.break_even_units} units/mo`}
                             </td>
-                            <td className="px-3.5 py-2 text-[#525252]">
+                            <td className="px-3.5 py-2 text-[var(--muted)]">
                               {sc.first_profit_month ? `Month ${sc.first_profit_month}` : ">36 mo"}
                             </td>
-                            <td className="px-3.5 py-2 text-[#525252]">
+                            <td className="px-3.5 py-2 text-[var(--muted)]">
                               {sc.payback_month ? `Month ${sc.payback_month}` : ">36 mo"}
                             </td>
-                            <td className="px-3.5 py-2 font-semibold text-[#171717]">
+                            <td className="px-3.5 py-2 font-semibold text-[var(--text)]">
                               {sc.cash_needed !== null ? `₹${formatInr(sc.cash_needed)}` : "Impossible"}
                             </td>
                           </tr>
@@ -1362,29 +1386,29 @@ export default function AiReportDashboard({
 
               {/* Sources, Confidence Legend & Fact Reference Key */}
               <section className={`${card} space-y-4`}>
-                <div className="flex items-center gap-2 text-base font-bold text-[#171717]">
-                  <BookOpen className="h-4 w-4 text-[#DC2626]" />
+                <div className="flex items-center gap-2 text-base font-bold text-[var(--text)]">
+                  <BookOpen className="h-4 w-4 text-[var(--brand)]" />
                   <span>Traceable Data Sources, Confidence Legend &amp; Reference Key</span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#525252]">
+                <p className="text-xs leading-relaxed text-[var(--muted)]">
                   <strong>Input completeness:</strong> {verdict.input_completeness || verdict.confidence} ·{" "}
                   <strong>Evidence strength:</strong> {verdict.evidence_strength || "Low"} ·{" "}
                   <strong>Overall verdict confidence:</strong> {verdict.confidence}
                 </p>
-                <ul className="space-y-1.5 text-xs text-[#525252]">
+                <ul className="space-y-1.5 text-xs text-[var(--muted)]">
                   {sources.map((src) => (
-                    <li key={src.number} className="flex flex-wrap items-center gap-2 border-t border-[#E5E5E5] pt-2">
-                      <span className="rounded bg-[#FAFAFA] px-2 py-0.5 font-mono font-semibold text-[#171717]">
+                    <li key={src.number} className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-2">
+                      <span className="rounded bg-[var(--page)] px-2 py-0.5 font-mono font-semibold text-[var(--text)]">
                         S{src.number}
                       </span>
-                      <span className="rounded bg-[#F5F5F5] px-2 py-0.5 text-[11px]">{src.kind}</span>
-                      <span className="font-medium text-[#171717]">{src.title}</span>
+                      <span className="rounded bg-[var(--page)] px-2 py-0.5 text-[11px]">{src.kind}</span>
+                      <span className="font-medium text-[var(--text)]">{src.title}</span>
                       {src.url && (
                         <a
                           href={src.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#DC2626] underline"
+                          className="text-[var(--brand)] underline"
                         >
                           {src.url}
                         </a>
@@ -1393,9 +1417,9 @@ export default function AiReportDashboard({
                   ))}
                 </ul>
                 {orderedRefFids.length > 0 && (
-                  <div className="overflow-x-auto rounded-lg border border-[#E5E5E5]">
-                    <table className="min-w-full divide-y divide-[#E5E5E5] text-left text-xs">
-                      <thead className="bg-[#FAFAFA] text-[#737373]">
+                  <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+                    <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-xs">
+                      <thead className="bg-[var(--page)] text-[var(--muted)]">
                         <tr>
                           <th className="px-3 py-2">#</th>
                           <th className="px-3 py-2">Metric</th>
@@ -1404,30 +1428,30 @@ export default function AiReportDashboard({
                           <th className="px-3 py-2">Fact ID</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5E5E5]">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {orderedRefFids.map((fid) => (
                           <tr key={fid}>
-                            <td className="px-3 py-1.5 font-semibold text-[#991B1B]">[{refIndexMap[fid]}]</td>
-                            <td className="px-3 py-1.5 text-[#171717]">{factsMap[fid].label}</td>
-                            <td className="px-3 py-1.5 font-medium text-[#171717]">{factsMap[fid].display}</td>
-                            <td className="px-3 py-1.5 text-[#737373]">{factsMap[fid].source_step}</td>
-                            <td className="px-3 py-1.5 font-mono text-[11px] text-[#737373]">{fid}</td>
+                            <td className="px-3 py-1.5 font-semibold text-[var(--brand-hover)]">[{refIndexMap[fid]}]</td>
+                            <td className="px-3 py-1.5 text-[var(--text)]">{factsMap[fid].label}</td>
+                            <td className="px-3 py-1.5 font-medium text-[var(--text)]">{factsMap[fid].display}</td>
+                            <td className="px-3 py-1.5 text-[var(--muted)]">{factsMap[fid].source_step}</td>
+                            <td className="px-3 py-1.5 font-mono text-[11px] text-[var(--muted)]">{fid}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-                <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-4 text-xs space-y-2">
-                  <p className="font-bold text-[#171717]">How AI &amp; ML Techniques Work (Plain-English Guide)</p>
-                  <ul className="space-y-1.5 text-[#525252]">
-                    <li><strong className="text-[#171717]">Monte Carlo Risk Simulation:</strong> Runs 1,000 random &ldquo;what-if&rdquo; scenarios where sales and costs vary up/down so you know your real break-even odds and safe cash reserve.</li>
-                    <li><strong className="text-[#171717]">Semantic Feature Embeddings:</strong> Compares the actual meaning of your features against competitors (even with different wording) to check whether you truly stand out.</li>
-                    <li><strong className="text-[#171717]">Bayesian Proof &amp; Clustering:</strong> Adjusts small or friend-biased survey samples toward a realistic baseline (with a 95% confidence range) and groups customer comments into themes.</li>
-                    <li><strong className="text-[#171717]">Grounded AI + Validator:</strong> Gemini writes this dossier strictly from your verified Fact Pack, and deterministic rules block unsupported numbers.</li>
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-4 text-xs space-y-2">
+                  <p className="font-bold text-[var(--text)]">How AI &amp; ML Techniques Work (Plain-English Guide)</p>
+                  <ul className="space-y-1.5 text-[var(--muted)]">
+                    <li><strong className="text-[var(--text)]">Monte Carlo Risk Simulation:</strong> Runs 1,000 random &ldquo;what-if&rdquo; scenarios where sales and costs vary up/down so you know your real break-even odds and safe cash reserve.</li>
+                    <li><strong className="text-[var(--text)]">Semantic Feature Embeddings:</strong> Compares the actual meaning of your features against competitors (even with different wording) to check whether you truly stand out.</li>
+                    <li><strong className="text-[var(--text)]">Bayesian Proof &amp; Clustering:</strong> Adjusts small or friend-biased survey samples toward a realistic baseline (with a 95% confidence range) and groups customer comments into themes.</li>
+                    <li><strong className="text-[var(--text)]">Grounded AI + Validator:</strong> Gemini writes this dossier strictly from your verified Fact Pack, and deterministic rules block unsupported numbers.</li>
                   </ul>
                 </div>
-                <p className="border-t border-[#E5E5E5] pt-3 text-xs leading-relaxed text-[#737373]">
+                <p className="border-t border-[var(--border-subtle)] pt-3 text-xs leading-relaxed text-[var(--muted)]">
                   {repPayload.methodology_disclaimer}
                 </p>
               </section>
