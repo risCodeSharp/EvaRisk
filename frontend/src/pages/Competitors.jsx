@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 import { api } from "../lib/api";
 import {
   DELIVERY_OPTIONS,
@@ -417,7 +418,7 @@ export default function Competitors() {
     if (await save()) nav(`/ideas/${id}/standout`);
   };
 
-  if (error && !rows) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !rows) return <StepError id={id} current={3} error={error} />;
   if (!rows) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   return (

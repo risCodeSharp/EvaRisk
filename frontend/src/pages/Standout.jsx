@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 import { api } from "../lib/api";
 import { resolveCriteria } from "../lib/compare";
 import {
@@ -460,7 +461,7 @@ export default function Standout() {
     if (await save()) nav(`/ideas/${id}/pricing`);
   };
 
-  if (error && !library) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !library) return <StepError id={id} current={4} error={error} />;
   if (!library) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   return (

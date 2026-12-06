@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { api } from "../lib/api";
 import {
   Building2,
   Check,
@@ -24,8 +26,33 @@ const STEPS = [
 ];
 const BUILT = ["idea", "potential", "competitors", "standout", "pricing", "expenses", "tests", "summary"];
 
-export default function StepBar({ id, current }) {
+// Map backend Idea.current_step (legacy 1-7 scale) to the 8-step UI bar
+function mapSavedUiStep(idea) {
+  if (!idea) return 0;
+  if (idea.status === "finished") return 8;
+  const s = Number(idea.current_step || 1);
+  if (s >= 7) return 8;
+  if (s === 6) return 7;
+  if (s === 5) return 6;
+  return s;
+}
+
+export default function StepBar({ id, current, completedStep }) {
   const { t } = useTranslation();
+  const [fetchedStep, setFetchedStep] = useState(0);
+
+  useEffect(() => {
+    if (typeof completedStep === "number" || !id) return;
+    let active = true;
+    api(`/api/ideas/${id}`)
+      .then((idea) => {
+        if (active) setFetchedStep(mapSavedUiStep(idea));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [id, completedStep]);
+
+  const maxReached = typeof completedStep === "number" ? completedStep : fetchedStep;
 
   return (
     <nav
@@ -35,7 +62,7 @@ export default function StepBar({ id, current }) {
       {STEPS.map(([key, route, Icon], i) => {
         const n = i + 1;
         const isCurrent = n === current;
-        const isDone = n < current;
+        const isDone = n < current && n <= maxReached;
         const style = isCurrent
           ? "bg-[#DC2626] text-white font-semibold shadow-xs"
           : isDone

@@ -72,8 +72,8 @@ const MANUAL_METHODS = [
   },
   {
     key: "trial_delivery",
-    title: "Trial or sample delivery",
-    desc: "Shows whether they enjoy it and come back.",
+    title: "Trial, beta, or sample run",
+    desc: "Shows whether early users try it and come back.",
   },
   {
     key: "paid_pilot",
@@ -2081,8 +2081,8 @@ export default function Tests() {
                     <div className="flex items-center gap-2">
                       <ClipboardCheck className="h-4 w-4 text-[#16A34A]" />
                       <div>
-                        <h3 className="text-sm font-bold text-[#171717]">2. Trial or sample delivery</h3>
-                        <p className="text-xs text-[#737373]">Shows whether they enjoy it and come back.</p>
+                        <h3 className="text-sm font-bold text-[#171717]">2. Trial, beta, or sample run</h3>
+                        <p className="text-xs text-[#737373]">Shows whether early users try it and come back.</p>
                       </div>
                     </div>
                     <button
@@ -2101,7 +2101,7 @@ export default function Tests() {
                   {!skippedOffline.trial_delivery && (
                     <div className="grid gap-3 sm:grid-cols-3 text-xs">
                       <label className="text-[#525252]">
-                        Samples / trials delivered
+                        Trials / samples given
                         <input type="number" min={0} className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={trialGiven} onChange={(e) => setTrialGiven(e.target.value)} />
                       </label>
                       <label className="text-[#525252]">

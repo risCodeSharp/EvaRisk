@@ -16,18 +16,38 @@ export const RULES = {
 };
 
 const DIGITAL_TYPES = new Set(["app or software", "education", "media", "saas"]);
+const PHYSICAL_TYPES = new Set([
+  "food and grocery",
+  "retail and shops",
+  "travel and tourism",
+  "fashion and clothing",
+  "health and wellness",
+]);
+
+const CATEGORY_MARKET_SAMPLES = {
+  "food and grocery": 180,
+  "services": 800,
+  "retail and shops": 450,
+  "education": 1200,
+  "app or software": 799,
+  "health and wellness": 600,
+  "travel and tourism": 2500,
+  "fashion and clothing": 1200,
+};
+
+export function defaultMarketPrice(businessType) {
+  const bt = (businessType || "").trim().toLowerCase();
+  return CATEGORY_MARKET_SAMPLES[bt] ?? RULES.marketPriceSample;
+}
 
 export function isLeanDigitalIdea(idea) {
   if (!idea) return false;
   const bt = (idea.business_type || "").trim().toLowerCase();
   const rc = (idea.reach || "").trim().toLowerCase();
   const rm = (idea.revenue_model || "").trim().toLowerCase();
-  return (
-    DIGITAL_TYPES.has(bt) ||
-    rc.includes("online") ||
-    rm.includes("subscription") ||
-    rm.includes("software")
-  );
+  if (DIGITAL_TYPES.has(bt) || rm.includes("software") || rm.includes("free with ads")) return true;
+  if (PHYSICAL_TYPES.has(bt)) return false;
+  return rc.includes("online") || rm.includes("subscription");
 }
 
 export const BAND_NAMES = ["Impossible", "Unlikely", "Possible", "Promising", "Strong", "Max success"];

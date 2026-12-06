@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, HelpCircle, Plus, Save, ShieldAlert, Sparkles, Target, Trash2 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 import { api } from "../lib/api";
 import {
   DEMO_STARTUP_ITEMS,
@@ -750,7 +751,7 @@ export default function Pricing() {
     if (await save()) nav(`/ideas/${id}/expenses`);
   };
 
-  if (error && !startupItems) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !startupItems) return <StepError id={id} current={5} error={error} />;
   if (!startupItems) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   const displayMonths = res && !res.impossible

@@ -3,7 +3,17 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Globe, History, MapPin, RotateCcw, Save, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import StepBar from "../components/StepBar";
-import { scorePotential, isLeanDigitalIdea, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
+import StepError from "../components/StepError";
+import { scorePotential, isLeanDigitalIdea, defaultMarketPrice, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
+
+function budgetBandToAmount(band) {
+  const b = (band || "").toLowerCase();
+  if (b.includes("under 50")) return "35000";
+  if (b.includes("50,000 to 5")) return "150000";
+  if (b.includes("5 to 25")) return "800000";
+  if (b.includes("above 25")) return "2500000";
+  return "";
+}
 
 const EMPTY = { price: "", cost: "", budget: "", customers: "", buyShare: "", competition: "", proof: "" };
 
@@ -82,6 +92,7 @@ export default function Potential() {
   const [aiMarketChecks, setAiMarketChecks] = useState([]);
   const [aiMarketError, setAiMarketError] = useState("");
   const [aiMarketCacheBase, setAiMarketCacheBase] = useState("");
+  const [lastSavedSig, setLastSavedSig] = useState("");
 
   async function loadAiMarketPrices({ area = "", cacheBase = aiMarketCacheBase, forceRefresh = false } = {}) {
     const cleanArea = area.trim();
@@ -168,9 +179,26 @@ export default function Potential() {
     return Math.min(range.max, Math.max(range.min, n));
   }
 
+  const isSubscriptionOrDigital =
+    isLeanDigitalIdea(ideaMeta) ||
+    (ideaMeta?.revenue_model || "").toLowerCase().includes("subscription");
+  const isSubscription = (ideaMeta?.revenue_model || "").toLowerCase().includes("subscription");
+
   const NUMERIC_FIELDS = [
-    { key: "price", apiKey: "price", label: "Price per unit (₹)" },
-    { key: "cost", apiKey: "cost_per_unit", label: "Cost per unit (₹)" },
+    {
+      key: "price",
+      apiKey: "price",
+      label: isSubscription
+        ? "Price per customer / period (₹)"
+        : isSubscriptionOrDigital
+        ? "Price per customer (₹)"
+        : "Price per unit (₹)",
+    },
+    {
+      key: "cost",
+      apiKey: "cost_per_unit",
+      label: isSubscriptionOrDigital ? "Servicing cost per customer (₹)" : "Cost per unit (₹)",
+    },
     { key: "budget", apiKey: "budget", label: "Money you can put in (₹)" },
     { key: "customers", apiKey: "customers_per_month", label: "Customers per month" },
     { key: "buyShare", apiKey: "buy_share", label: "People expected to buy (%)", max: 100 },
@@ -201,7 +229,15 @@ export default function Potential() {
           };
           setMarketPrice(str(i.market_price));
           setMarketSource(i.market_source || "");
-        } catch { /* no saved assessment yet: prefill from AI suggestions once loaded */ }
+          setLastSavedSig(JSON.stringify({ f, marketPrice: str(i.market_price), marketSource: i.market_source || "" }));
+        } catch {
+          // Carry forward Step 1 price & budget band when Step 2 has not been saved yet
+          if (idea.rough_price !== null && idea.rough_price !== undefined) {
+            f.price = str(idea.rough_price);
+          }
+          const preBudget = budgetBandToAmount(idea.budget_band);
+          if (preBudget) f.budget = preBudget;
+        }
         try {
           const cmp = await api(`/api/ideas/${id}/competitors`);
           if (active) setStep3Market(cmp?.comparison?.typical_market_price ?? null);
@@ -263,6 +299,7 @@ export default function Potential() {
         },
       });
       setMsg(out.total_score === r.total ? `Saved. Score ${out.total_score}` : `Saved. The server score is ${out.total_score}, which differs from the screen. Please tell your developer.`);
+      setLastSavedSig(JSON.stringify({ f: form, marketPrice, marketSource }));
       api(`/api/ideas/${id}/assess/history`).then(setHistory).catch(() => {});
       return true;
     } catch (e) { setError(e.message); return false; }
@@ -315,9 +352,16 @@ export default function Potential() {
     setLookMsg(`Using ₹${typical} as the typical market price.`);
   };
 
-  const next = async () => { if (await save()) nav(`/ideas/${id}/competitors`); };
+  const next = async () => {
+    const currentSig = JSON.stringify({ f: form, marketPrice, marketSource });
+    if (lastSavedSig && currentSig === lastSavedSig) {
+      nav(`/ideas/${id}/competitors`);
+      return;
+    }
+    if (await save()) nav(`/ideas/${id}/competitors`);
+  };
 
-  if (error && !form) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !form) return <StepError id={id} current={2} error={error} />;
   if (!form) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   const filledCount = 7 - r.unfilled.length;
@@ -450,7 +494,7 @@ export default function Potential() {
                 ? `Using ₹${manualMarket} (${marketSource || "Typed by owner"}).`
                 : step3Market
                   ? `Using ₹${step3Market} from your Step 3 competitors.`
-                  : "Nothing set. The sample price of ₹180 is used until you add a real one."}
+                  : `Nothing set. A sample price of ₹${defaultMarketPrice(ideaMeta?.business_type)} is used until you add a real one.`}
             </p>
 
             <div className="space-y-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">

@@ -21,6 +21,13 @@ RULES = {
 }
 
 DIGITAL_TYPES = {"app or software", "education", "media", "saas"}
+PHYSICAL_TYPES = {
+    "food and grocery",
+    "retail and shops",
+    "travel and tourism",
+    "fashion and clothing",
+    "health and wellness",
+}
 
 
 def is_lean_digital_idea(
@@ -31,7 +38,11 @@ def is_lean_digital_idea(
     bt = (business_type or "").strip().lower()
     rc = (reach or "").strip().lower()
     rm = (revenue_model or "").strip().lower()
-    return bt in DIGITAL_TYPES or "online" in rc or "subscription" in rm or "software" in rm
+    if bt in DIGITAL_TYPES or "software" in rm or "free with ads" in rm:
+        return True
+    if bt in PHYSICAL_TYPES:
+        return False
+    return "online" in rc or "subscription" in rm
 
 BAND_NAMES = ["Impossible", "Unlikely", "Possible", "Promising", "Strong", "Max success"]
 

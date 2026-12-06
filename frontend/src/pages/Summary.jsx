@@ -21,6 +21,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 import AiReportDashboard from "../components/AiReportDashboard";
 import { api, getToken } from "../lib/api";
 import { formatInr } from "../lib/pricing";
@@ -90,7 +91,7 @@ export default function Summary() {
     }
   };
 
-  if (error && !data && !publicAiData) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !data && !publicAiData) return <StepError id={!isPublic ? id : null} current={8} error={error} />;
   if (isPublic && publicAiData) {
     return (
       <div className="mx-auto max-w-[1160px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">

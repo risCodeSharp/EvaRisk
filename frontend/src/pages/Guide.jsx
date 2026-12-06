@@ -62,15 +62,17 @@ export default function Guide() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-5 text-sm text-[#92400E]">
-        <p className="font-semibold text-[#78350F]">Demo account for presentation</p>
-        <p className="mt-1.5 text-xs leading-relaxed">
-          Owner demo: <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">demo@example.com</code> /{" "}
-          <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">demo1234</code> (includes two finished ideas ready to compare).
-          {" "}Admin demo: <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">admin@example.com</code> /{" "}
-          <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">admin1234</code>.
-        </p>
-      </div>
+      {import.meta.env.DEV && (
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-5 text-sm text-[#92400E]">
+          <p className="font-semibold text-[#78350F]">Local development demo accounts</p>
+          <p className="mt-1.5 text-xs leading-relaxed">
+            Owner demo: <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">demo@example.com</code> /{" "}
+            <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">demo1234</code> (includes two finished ideas ready to compare).
+            {" "}Admin demo: <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">admin@example.com</code> /{" "}
+            <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-[#171717]">admin1234</code>.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

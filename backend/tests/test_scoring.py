@@ -1,4 +1,11 @@
-from app.services.scoring import PotentialInput, score_potential
+from app.services.scoring import PotentialInput, is_lean_digital_idea, score_potential
+
+
+def test_is_lean_digital_idea_distinguishes_food_subscription_from_saas():
+    assert is_lean_digital_idea("Food and grocery", "One city or town", "Weekly subscription") is False
+    assert is_lean_digital_idea("Retail and shops", "Online anywhere", "Sell per item") is False
+    assert is_lean_digital_idea("App or software", "Online anywhere", "Subscription") is True
+    assert is_lean_digital_idea("Services", "Online anywhere", "Monthly retainer") is True
 
 
 def test_realistic_gives_76_strong_no_flags():

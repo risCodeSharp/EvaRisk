@@ -9,6 +9,7 @@ import {
 } from "../lib/options";
 import { clarity } from "../lib/clarity";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 
 const FIELDS = [
   "title", "business_type", "idea_text", "who_for", "problem", "revenue_model",
@@ -208,11 +209,11 @@ export default function Idea() {
     } catch (err) { setFileMsg(err.message); }
   };
 
-  if (error && !form) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !form) return <StepError id={id} current={1} error={error} />;
   if (!form) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   const revenueOptions = REVENUE_MODELS[form.business_type] || [];
-  const hints = clarity(form.idea_text);
+  const hints = clarity(form);
   const similar = SIMILAR[form.business_type];
   const notes = locationNotes(form);
   const place = [form.city, form.state].filter((x) => x.trim()).join(", ");
@@ -430,7 +431,7 @@ export default function Idea() {
             I want to start {/^[aeiou]/i.test(form.business_type || "") ? "an" : "a"} <b className="text-[#171717]">{form.business_type || "[business type]"}</b> business{" "}
             {isOnlineOnly ? <b className="text-[#171717]">online anywhere</b> : isMultiCity ? <>across <b className="text-[#171717]">{place || "[cities]"}</b></> : <>in <b className="text-[#171717]">{place || "[city]"}</b></>} for{" "}
             <b className="text-[#171717]">{form.who_for.trim() || "[who it is for]"}</b>, who struggle with{" "}
-            <b className="text-[#171717]">{form.problem.trim() || "[a problem]"}</b>. I will earn money through{" "}
+            <b className="text-[#171717]">{form.problem.trim().replace(/\.+$/, "") || "[a problem]"}</b>. I will earn money through{" "}
             <b className="text-[#171717]">{form.revenue_model ? form.revenue_model.toLowerCase() : "[how you earn]"}</b>
             {form.rough_price !== "" && <> at about <b className="text-[#171717]">₹{form.rough_price}</b></>}.
           </p>

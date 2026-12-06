@@ -114,21 +114,21 @@ export default function Dashboard() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold uppercase tracking-wider text-[#737373]">
               <tr>
-                <th className="w-8 px-3 py-3"></th>
-                <th className="px-3 py-3">Idea</th>
-                <th className="px-3 py-3">Type</th>
-                <th className="px-3 py-3">Step</th>
-                <th className="px-3 py-3">Score</th>
-                <th className="px-3 py-3">Change</th>
-                <th className="px-3 py-3">Success</th>
-                <th className="px-3 py-3">Updated</th>
-                <th className="px-3 py-3 text-right">Actions</th>
+                <th className="w-8 px-2.5 py-3"></th>
+                <th className="px-2.5 py-3">Idea</th>
+                <th className="px-2.5 py-3">Type</th>
+                <th className="px-2.5 py-3">Step</th>
+                <th className="px-2.5 py-3">Score</th>
+                <th className="hidden sm:table-cell px-2.5 py-3">Change</th>
+                <th className="hidden md:table-cell px-2.5 py-3">Success</th>
+                <th className="hidden lg:table-cell px-2.5 py-3">Updated</th>
+                <th className="px-2.5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E5E5]">
               {ideas.map((i) => (
                 <tr key={i.id} className="transition hover:bg-[#FAFAFA]">
-                  <td className="px-3 py-3">
+                  <td className="px-2.5 py-3">
                     <input
                       type="checkbox"
                       aria-label={`Select ${i.title} to compare`}
@@ -137,17 +137,17 @@ export default function Dashboard() {
                       onChange={() => toggleSelect(i.id)}
                     />
                   </td>
-                  <td className="px-3 py-3 font-semibold text-[#171717] max-w-[180px] truncate">{i.title}</td>
-                  <td className="px-3 py-3 text-[#737373] max-w-[130px] truncate">{i.business_type || "-"}</td>
-                  <td className="px-3 py-3">
-                    <span className="whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#171717]">
+                  <td className="px-2.5 py-3 font-semibold text-[#171717] max-w-[160px] truncate">{i.title}</td>
+                  <td className="px-2.5 py-3 text-[#737373] max-w-[115px] truncate">{i.business_type || "-"}</td>
+                  <td className="px-2.5 py-3">
+                    <span className="whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-0.5 text-xs font-medium text-[#171717]">
                       {i.status === "finished" ? "Summary" : `Step ${i.current_step}`}
                     </span>
                   </td>
-                  <td className="px-3 py-3 font-semibold text-[#171717]">
+                  <td className="px-2.5 py-3 font-semibold text-[#171717]">
                     {i.latest_score !== null && i.latest_score !== undefined ? i.latest_score : "-"}
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="hidden sm:table-cell px-2.5 py-3">
                     {i.score_change === null || i.score_change === undefined ? (
                       <span className="text-[#737373]">-</span>
                     ) : (
@@ -156,10 +156,10 @@ export default function Dashboard() {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="hidden md:table-cell px-2.5 py-3">
                     {i.success_rate !== null && i.success_rate !== undefined ? (
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                           i.success_rate >= 70
                             ? "bg-[#DCFCE7] text-[#166534]"
                             : i.success_rate >= 50
@@ -173,10 +173,10 @@ export default function Dashboard() {
                       <span className="text-[#737373]">-</span>
                     )}
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-xs text-[#737373]">
+                  <td className="hidden lg:table-cell px-2.5 py-3 whitespace-nowrap text-xs text-[#737373]">
                     {i.updated_at ? new Date(i.updated_at).toLocaleDateString("en-IN") : "-"}
                   </td>
-                  <td className="px-3 py-3 text-right whitespace-nowrap">
+                  <td className="px-2.5 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"

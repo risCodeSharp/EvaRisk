@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import StepBar from "../components/StepBar";
+import StepError from "../components/StepError";
 import { api } from "../lib/api";
 import { calculatePricing, formatInr } from "../lib/pricing";
 
@@ -279,7 +280,7 @@ export default function Expenses() {
     if (await save()) nav(`/ideas/${id}/tests`);
   };
 
-  if (error && !items) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
+  if (error && !items) return <StepError id={id} current={6} error={error} />;
   if (!items) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
 
   return (

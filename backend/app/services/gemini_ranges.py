@@ -250,7 +250,7 @@ def _call_gemini_json(prompt: str, schema: dict[str, Any], *, missing_key_msg: s
     primary_model = (os.getenv("GEMINI_MODEL") or config.GEMINI_MODEL or "gemini-flash-lite-latest").strip()
 
     if not api_key:
-        return {"ok": False, "model": primary_model, "message": missing_key_msg, "parsed": None}
+        return {"ok": False, "geo_blocked": False, "model": primary_model, "message": missing_key_msg, "parsed": None}
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -263,6 +263,7 @@ def _call_gemini_json(prompt: str, schema: dict[str, Any], *, missing_key_msg: s
 
     last_model = primary_model
     last_err = "Gemini API returned an error."
+    geo_blocked = False
 
     for model in _candidate_models(primary_model):
         last_model = model
@@ -275,19 +276,69 @@ def _call_gemini_json(prompt: str, schema: dict[str, Any], *, missing_key_msg: s
                     detail = resp.json().get("error", {}).get("message") or ""
                 except ValueError:
                     pass
+                low_detail = detail.lower()
+                if "location is not supported" in low_detail or "not available in your country" in low_detail:
+                    geo_blocked = True
                 last_err = f"Gemini API error: {detail}" if detail else "Gemini API returned an error."
                 if _should_try_next(resp.status_code, detail):
                     continue
-                return {"ok": False, "model": model, "message": last_err, "parsed": None}
+                return {"ok": False, "geo_blocked": geo_blocked, "model": model, "message": last_err, "parsed": None}
 
             data = resp.json()
             text = data["candidates"][0]["content"]["parts"][0]["text"]
             parsed = json.loads(text)
-            return {"ok": True, "model": model, "message": "", "parsed": parsed}
+            return {"ok": True, "geo_blocked": False, "model": model, "message": "", "parsed": parsed}
         except (requests.RequestException, KeyError, IndexError, ValueError, TypeError) as exc:
             last_err = f"Could not reach Gemini API ({type(exc).__name__})."
 
-    return {"ok": False, "model": last_model, "message": last_err, "parsed": None}
+    return {"ok": False, "geo_blocked": geo_blocked, "model": last_model, "message": last_err, "parsed": None}
+
+
+def _budget_band_midpoint(band: str | None, is_digital: bool) -> int:
+    b = (band or "").lower()
+    if "under 50" in b:
+        return 35_000
+    if "50,000 to 5" in b:
+        return 150_000
+    if "5 to 25" in b:
+        return 800_000
+    if "above 25" in b:
+        return 2_500_000
+    return 60_000 if is_digital else 150_000
+
+
+def _fallback_potential_ranges(idea: Idea) -> dict[str, Any]:
+    from app.services.scoring import is_lean_digital_idea
+
+    bt = (idea.business_type or "").strip().lower()
+    is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+    default_prices = {
+        "food and grocery": 180,
+        "services": 800,
+        "retail and shops": 450,
+        "education": 1200,
+        "app or software": 799,
+        "health and wellness": 600,
+        "travel and tourism": 2500,
+        "fashion and clothing": 1200,
+    }
+    base_price = float(idea.rough_price) if (idea.rough_price and idea.rough_price > 0) else float(default_prices.get(bt, 500))
+    p_min = max(10, round(base_price * 0.5))
+    p_max = max(p_min + 50, round(base_price * 2.2))
+    cost_ratio = 0.25 if is_digital else (0.35 if bt == "services" else 0.55)
+    c_sug = max(5, round(base_price * cost_ratio))
+    b_sug = _budget_band_midpoint(idea.budget_band, is_digital)
+    b_min = max(10_000, round(b_sug * 0.35))
+    b_max = max(b_min + 50_000, round(b_sug * 2.5))
+    cust_sug = 120 if is_digital else 350
+    raw = {
+        "price": {"min": p_min, "max": p_max, "suggested": round(base_price), "reason": "Calibrated from your Step 1 price and category benchmark."},
+        "cost_per_unit": {"min": max(1, round(c_sug * 0.4)), "max": max(10, round(base_price * 0.85)), "suggested": c_sug, "reason": "Typical variable cost share for this business type."},
+        "budget": {"min": b_min, "max": b_max, "suggested": b_sug, "reason": "Aligned with your Step 1 budget band and launch scale."},
+        "customers_per_month": {"min": 20, "max": 1500, "suggested": cust_sug, "reason": "Typical early-stage monthly customer volume."},
+        "buy_share": {"min": 5, "max": 60, "suggested": 20, "reason": "Conservative early-adopter conversion range."},
+    }
+    return {f: _sanitize_range(f, raw[f]) for f in RANGE_FIELDS}
 
 
 def suggest_potential_ranges(idea: Idea) -> dict[str, Any]:
@@ -301,6 +352,14 @@ def suggest_potential_ranges(idea: Idea) -> dict[str, Any]:
         ),
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            return {
+                "available": True,
+                "model": "category-benchmark",
+                "message": "Live Gemini AI is blocked in this server region; showing category-calibrated benchmark ranges instead.",
+                "summary_note": "Category benchmark fallback (switch Render region to Oregon/Ohio for live Gemini AI).",
+                "ranges": _fallback_potential_ranges(idea),
+            }
         return {"available": False, "model": res["model"], "message": res["message"], "summary_note": "", "ranges": None}
 
     parsed = res["parsed"]
@@ -1507,6 +1566,22 @@ def suggest_test_questions(
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            starter = build_starter_questions_for_idea(idea, pricing_context, standout_titles)
+            qs = starter["questions"]
+            if mode == "suggest_more" and existing_questions:
+                existing_low = {q.strip().lower()[:60] for q in existing_questions}
+                qs = [q for q in qs if q["text"].strip().lower()[:60] not in existing_low][:3]
+            for idx, q in enumerate(qs, start=1):
+                q["position"] = idx
+            return {
+                "available": True,
+                "model": "template-fallback",
+                "message": f"Live Gemini AI is unavailable in this server region; generated {len(qs)} tailored validation questions from your idea context.",
+                "suggested_title": starter["suggested_title"],
+                "pitch_summary": starter["pitch_summary"],
+                "questions": qs,
+            }
         return {
             "available": False,
             "model": res["model"],

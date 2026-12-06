@@ -146,3 +146,19 @@ def test_ai_ranges_endpoint(client, monkeypatch):
     # buy_share should be clamped to <= 100
     assert ranges["buy_share"]["max"] <= 100
     assert ranges["buy_share"]["min"] <= ranges["buy_share"]["suggested"] <= ranges["buy_share"]["max"]
+
+    # Geo-blocked Gemini response with key configured returns category-benchmark fallback
+    class GeoBlockedResponse:
+        status_code = 400
+
+        def json(self):
+            return {"error": {"message": "User location is not supported for the API use."}}
+
+    monkeypatch.setattr(gemini_ranges.requests, "post", lambda *a, **kw: GeoBlockedResponse())
+    r_geo = client.post(f"/api/ideas/{i}/ai-ranges", headers=h)
+    assert r_geo.status_code == 200
+    geo_data = r_geo.json()
+    assert geo_data["available"] is True
+    assert geo_data["model"] == "category-benchmark"
+    assert geo_data["ranges"] is not None
+    assert geo_data["ranges"]["price"]["suggested"] > 0
