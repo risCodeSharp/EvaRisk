@@ -84,6 +84,24 @@ def test_summary_sources_pdf_and_public_share(client):
     assert all(s["source_label"].startswith("Source ") for s in body["sections"])
     assert len(body["sources"]) >= 6
     assert "estimate" in body["disclaimer"].lower()
+    assert body["ml_insights"] is not None
+    assert body["ml_insights"]["monte_carlo"]["trials"] == 1000
+    assert body["ml_insights"]["standout_ml"] is not None
+    assert body["ml_insights"]["bayesian_proof"]["effective_sample"] > 0
+
+    from app.database import get_db
+    from app.main import app
+    from app.models import FinalSummary
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        saved = db.query(FinalSummary).filter(FinalSummary.idea_id == i).order_by(FinalSummary.id.desc()).first()
+        assert saved is not None
+        assert saved.ml_insights_json is not None
+        assert "monte_carlo" in saved.ml_insights_json
+        assert "bayesian_proof" in saved.ml_insights_json
+    finally:
+        db.close()
 
     idea = client.get(f"/api/ideas/{i}", headers=h).json()
     assert idea["current_step"] == 7

@@ -148,7 +148,7 @@ export default function Settings() {
         </h2>
         <p className="text-xs text-[#737373]">{user.email}</p>
         <label className="block text-sm font-medium text-[#171717]">Name
-          <input className={box} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60} />
+          <input className={box} placeholder="e.g. Aarav Sharma" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60} />
         </label>
         <button className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(220,38,38,0.2)] transition-colors hover:bg-[#991B1B]">
           <Save className="h-4 w-4" />
@@ -203,10 +203,10 @@ export default function Settings() {
           <span>Change password</span>
         </h2>
         <label className="block text-sm font-medium text-[#171717]">Current password
-          <input type="password" className={box} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+          <input type="password" className={box} placeholder="Enter current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
         </label>
         <label className="block text-sm font-medium text-[#171717]">New password (8 or more characters)
-          <input type="password" className={box} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} maxLength={72} />
+          <input type="password" className={box} placeholder="At least 8 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} maxLength={72} />
         </label>
         <button className="h-10 rounded-lg border border-[#DC2626] bg-white px-4 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/50">
           Update password

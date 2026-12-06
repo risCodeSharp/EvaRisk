@@ -2074,11 +2074,11 @@ export default function Tests() {
                     <div className="grid gap-3 sm:grid-cols-3 text-xs">
                       <label className="flex flex-col justify-between gap-1 text-[#525252]">
                         <span>Calls completed (target 10+)</span>
-                        <input type="number" min={0} className="h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={interviewsPeople} onChange={(e) => setInterviewsPeople(e.target.value)} />
+                        <input type="number" min={0} placeholder="e.g. 10" className="h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={interviewsPeople} onChange={(e) => setInterviewsPeople(e.target.value)} />
                       </label>
                       <label className="flex flex-col justify-between gap-1 text-[#525252]">
                         <span>Confirmed pain &amp; workarounds (70%+)</span>
-                        <input type="number" min={0} className="h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={interviewsYes} onChange={(e) => setInterviewsYes(e.target.value)} />
+                        <input type="number" min={0} placeholder="e.g. 8" className="h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={interviewsYes} onChange={(e) => setInterviewsYes(e.target.value)} />
                       </label>
                       <label className="flex flex-col justify-between gap-1 text-[#525252]">
                         <span>What they use now / one surprise</span>
@@ -2115,11 +2115,11 @@ export default function Tests() {
                     <div className="grid gap-3 sm:grid-cols-3 text-xs">
                       <label className="text-[#525252]">
                         Trials / samples given
-                        <input type="number" min={0} className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={trialGiven} onChange={(e) => setTrialGiven(e.target.value)} />
+                        <input type="number" min={0} placeholder="e.g. 15" className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={trialGiven} onChange={(e) => setTrialGiven(e.target.value)} />
                       </label>
                       <label className="text-[#525252]">
                         Came back / loved it
-                        <input type="number" min={0} className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={trialReturned} onChange={(e) => setTrialReturned(e.target.value)} />
+                        <input type="number" min={0} placeholder="e.g. 10" className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={trialReturned} onChange={(e) => setTrialReturned(e.target.value)} />
                       </label>
                       <label className="text-[#525252]">
                         Key sample feedback
@@ -2159,6 +2159,7 @@ export default function Tests() {
                         <input
                           type="number"
                           min={0}
+                          placeholder="e.g. 10"
                           className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]"
                           value={pilotPaid}
                           onChange={(e) => {
@@ -2170,7 +2171,7 @@ export default function Tests() {
                       </label>
                       <label className="text-[#525252]">
                         Actual price paid (₹)
-                        <input type="number" min={0} className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={pilotPrice} onChange={(e) => setPilotPrice(e.target.value)} />
+                        <input type="number" min={0} placeholder="e.g. 199" className="mt-1 h-9 w-full rounded-lg border border-[#D4D4D4] px-3 text-sm text-[#171717] focus:border-[#DC2626]" value={pilotPrice} onChange={(e) => setPilotPrice(e.target.value)} />
                       </label>
                       <label className="text-[#525252]">
                         What happened / repeat orders

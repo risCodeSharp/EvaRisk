@@ -742,6 +742,7 @@ export default function Competitors() {
                       <input
                         type="text"
                         aria-label={`Point ${fIdx + 1}`}
+                        placeholder="e.g. Same-day delivery"
                         className="h-8 w-full rounded-lg border border-[#D4D4D4] px-2.5 text-xs text-[#171717] focus:border-[#DC2626]"
                         value={feat}
                         onChange={(e) => editFeatureInRow(idx, fIdx, e.target.value)}

@@ -1,4 +1,5 @@
 """Step 6 report builder, source trail, and pure-Python PDF generator (sections 5.8, 5.11, 10, 16)."""
+import json
 import secrets
 import textwrap
 from datetime import datetime, timezone
@@ -9,12 +10,18 @@ from sqlalchemy.orm import Session
 from app.models import (
     Idea, Assessment, AssessmentDimension, RealityFlag,
     Competitor, Offer, PlanItem, ImprovementIdea, StandoutConfig,
-    PricingPlan, StartupCost, Test, TestResult,
-    Source, Insight, FinalSummary,
+    PricingPlan, StartupCost, Test, TestQuestion, TestResponse, TestAnswer, TestResult,
+    Source, Insight, FinalSummary, AiReport,
 )
 from app.services.compare import CompetitorItem, OfferItem, compare_competitors
-from app.services.evidence import EvidenceInput, evaluate_evidence
-from app.services.pricing import DEFAULT_STARTUP_ITEMS, calculate_pricing
+from app.services.evidence import (
+    EvidenceInput,
+    cluster_open_text_responses,
+    compute_bayesian_proof,
+    evaluate_evidence,
+)
+from app.services.ml_standout import analyze_feature_portfolio
+from app.services.pricing import DEFAULT_STARTUP_ITEMS, calculate_pricing, run_monte_carlo_simulation
 from app.services.scoring import PotentialInput, score_potential
 from app.services.standout import STANDOUT_RULES, StandoutItem, evaluate_standout, format_inr
 from app.services.success import calculate_success_rate, overall_confidence
@@ -58,6 +65,42 @@ def render_summary_pdf(summary: dict) -> bytes:
         lines.append((f"{sec['title'].upper()} ({sec['source_label']})", True))
         for wrapped in textwrap.wrap(sec["body"], width=86):
             lines.append((wrapped, False))
+        lines.append(("", False))
+
+    ml = summary.get("ml_insights") or {}
+    if ml:
+        lines.append(("AI & ML ANALYTICS SUMMARY", True))
+        mc = ml.get("monte_carlo")
+        if mc:
+            lines.append((
+                f"- Monte Carlo ({mc.get('trials', 1000)} runs, {mc.get('risk_label', '')}): "
+                f"12m profit {mc.get('break_even_prob_12m', 0)}%, "
+                f"24m payback {mc.get('payback_prob_24m', 0)}%, "
+                f"P50 M24 cash Rs. {format_inr(mc.get('p50_cash_24m', 0))}, "
+                f"P90 cash buffer Rs. {format_inr(mc.get('recommended_cash_buffer', 0))}",
+                False,
+            ))
+        sml = ml.get("standout_ml")
+        if sml and sml.get("per_item"):
+            lines.append((
+                f"- Semantic Differentiation ({sml.get('embedding_mode', '')}): "
+                f"ML distinctness {sml.get('ml_novelty_score', 0)}% across {len(sml['per_item'])} feature(s)",
+                False,
+            ))
+        bp = ml.get("bayesian_proof")
+        if bp and (bp.get("effective_sample") or 0) > 0:
+            lines.append((
+                f"- Bayesian Proof Estimate ({bp.get('certainty_label', '')}): "
+                f"{bp.get('posterior_mean_pct', 0)}% willingness "
+                f"(95% CI {bp.get('ci_low_pct', 0)}%-{bp.get('ci_high_pct', 0)}%, n={bp.get('effective_sample', 0)})",
+                False,
+            ))
+        clusters = ml.get("text_clusters") or []
+        if clusters:
+            lines.append((
+                "- Customer Text Clusters: " + "; ".join(f"{c['theme']} ({c['count']})" for c in clusters[:4]),
+                False,
+            ))
         lines.append(("", False))
 
     lines.append(("SOURCES USED", True))
@@ -227,9 +270,19 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
             monthly_growth=latest_pricing.monthly_growth,
             startup_total=cost_to_start,
         )
+        monte_carlo = run_monte_carlo_simulation(
+            final_price=latest_pricing.final_price,
+            cost_per_unit=latest_pricing.cost_per_unit,
+            fixed_monthly_cost=latest_pricing.fixed_monthly_cost,
+            monthly_growth=latest_pricing.monthly_growth,
+            startup_total=cost_to_start,
+        )
     else:
         cost_to_start = sum(it["amount"] for it in DEFAULT_STARTUP_ITEMS)
-        pricing_res = calculate_pricing(250.0, 150.0, 40000.0, 80.0, cost_to_start)
+        seed_price = float(latest_assess.price) if latest_assess and latest_assess.price else (float(idea.rough_price) if idea.rough_price else 250.0)
+        seed_cost = float(latest_assess.cost_per_unit) if latest_assess and latest_assess.cost_per_unit is not None else round(seed_price * 0.4, 2)
+        pricing_res = calculate_pricing(seed_price, seed_cost, 40000.0, 80.0, cost_to_start)
+        monte_carlo = run_monte_carlo_simulation(seed_price, seed_cost, 40000.0, 80.0, cost_to_start)
 
     # Step 5: evidence
     result_rows = {
@@ -258,6 +311,104 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
         has_tests=ev_res.has_results,
     )
     confidence = overall_confidence(potential_conf, ev_res.confidence, ev_res.has_results)
+
+    # Collect ML/AI analytics across Steps 4, 5, 7, and Step 8 AI Report
+    ml_comp_payload = []
+    for c in comp_rows:
+        feats = []
+        if getattr(c, "features_json", None):
+            try:
+                parsed = json.loads(c.features_json)
+                if isinstance(parsed, list):
+                    feats = [str(x).strip() for x in parsed if str(x).strip()]
+            except (TypeError, ValueError):
+                pass
+        ml_comp_payload.append({"name": c.name or "Competitor", "features": feats, "notes": getattr(c, "notes", "") or ""})
+
+    ml_prop_payload = [
+        {
+            "title": (p.custom_name if p.library_idea_id is None else lib_by_id[p.library_idea_id].title)
+            if (p.library_idea_id is None or p.library_idea_id in lib_by_id) else "Stand out",
+            "what_to_do": "" if p.library_idea_id is None or p.library_idea_id not in lib_by_id else lib_by_id[p.library_idea_id].what_to_do,
+            "one_time_cost": p.one_time_cost,
+            "monthly_cost": p.monthly_cost,
+            "hard_to_copy": False if p.library_idea_id is None or p.library_idea_id not in lib_by_id else lib_by_id[p.library_idea_id].hard_to_copy,
+            "is_custom": p.library_idea_id is None,
+        }
+        for p in plan_rows
+    ]
+    standout_ml = analyze_feature_portfolio(
+        ml_comp_payload,
+        ml_prop_payload,
+        current_score=potential_score,
+        new_score=standout_res.new_score,
+        uniqueness=standout_res.uniqueness,
+        one_time_cost=standout_res.one_time_cost,
+        monthly_cost=standout_res.monthly_cost,
+        one_time_budget=cfg.one_time_budget if cfg else STANDOUT_RULES["default_one_time_budget"],
+        monthly_budget=cfg.monthly_budget if cfg else STANDOUT_RULES["default_monthly_budget"],
+    )
+
+    survey_row = result_rows.get("survey")
+    iv_row = result_rows.get("interviews")
+    bayes_tot = survey_row.sample_size if (survey_row and survey_row.sample_size > 0) else (iv_row.sample_size if iv_row else 0)
+    bayes_pos = survey_row.positive_count if (survey_row and survey_row.sample_size > 0) else (iv_row.positive_count if iv_row else 0)
+    friend_tot = 0
+    text_clusters: list[dict] = []
+    if test_row:
+        valid_resps = db.scalars(
+            select(TestResponse).where(
+                TestResponse.test_id == test_row.id,
+                TestResponse.is_spam == False,  # noqa: E712
+                TestResponse.screened_out == False,  # noqa: E712
+            )
+        ).all()
+        friend_tot = sum(1 for r in valid_resps if getattr(r, "is_friend", False))
+        open_qids = [
+            q.id for q in db.scalars(select(TestQuestion).where(TestQuestion.test_id == test_row.id)).all()
+            if q.question_type == "short_text"
+        ]
+        valid_rids = [r.id for r in valid_resps]
+        if open_qids and valid_rids:
+            open_texts = [
+                a.answer_text
+                for a in db.scalars(
+                    select(TestAnswer).where(TestAnswer.question_id.in_(open_qids), TestAnswer.response_id.in_(valid_rids))
+                ).all()
+            ]
+            text_clusters = cluster_open_text_responses(open_texts)
+
+    bayesian_proof = compute_bayesian_proof(
+        bayes_pos,
+        bayes_tot,
+        friend_positive=min(friend_tot, bayes_pos),
+        friend_total=min(friend_tot, bayes_tot),
+    )
+
+    latest_ai_rep = db.scalars(
+        select(AiReport).where(AiReport.idea_id == idea.id).order_by(AiReport.id.desc())
+    ).first()
+    ai_report_meta = (
+        {
+            "report_id": latest_ai_rep.id,
+            "status": latest_ai_rep.status,
+            "depth": latest_ai_rep.depth,
+            "model_name": latest_ai_rep.model_name,
+            "generated_at": latest_ai_rep.generated_at.isoformat() if latest_ai_rep.generated_at else None,
+            "share_token": latest_ai_rep.share_token,
+        }
+        if latest_ai_rep
+        else None
+    )
+
+    ml_insights = {
+        "monte_carlo": monte_carlo,
+        "standout_ml": standout_ml,
+        "bayesian_proof": bayesian_proof,
+        "text_clusters": text_clusters,
+        "ai_report": ai_report_meta,
+    }
+    ml_insights_json = json.dumps(ml_insights, sort_keys=True)
 
     now_dt = datetime.now(timezone.utc)
     # Build numbered source trail
@@ -491,9 +642,11 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
                 payback_month=pricing_res.payback_month,
                 confidence=confidence,
                 share_token=share_token,
+                ml_insights_json=ml_insights_json,
             ))
         else:
             share_token = prev_summary.share_token
+            prev_summary.ml_insights_json = ml_insights_json
         idea.current_step = 7
         idea.status = "finished"
         db.commit()
@@ -569,4 +722,5 @@ def build_summary_and_sources(idea: Idea, db: Session, persist: bool = True) -> 
             for s in raw_sources
         ],
         "score_history": history_entries,
+        "ml_insights": ml_insights,
     }

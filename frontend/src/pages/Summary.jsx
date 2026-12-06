@@ -362,6 +362,115 @@ export default function Summary() {
         })}
       </div>
 
+      {/* Stored AI & ML Algorithm Results */}
+      {data.ml_insights && (
+        <div className={`${card} space-y-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#171717]">
+                <Sparkles className="h-4 w-4 text-[#DC2626]" />
+                <span>AI &amp; ML Algorithm Results</span>
+              </h2>
+              <p className="text-xs text-[#737373]">
+                Saved snapshot from Monte Carlo risk simulation, Step 4 semantic embeddings, Bayesian proof scoring, and feedback clustering.
+              </p>
+            </div>
+            {!isPublic && data.ml_insights.ai_report && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("ai")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEE2E2]/60 px-3 text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#DC2626]" />
+                <span>View {data.ml_insights.ai_report.depth} AI Report ({data.ml_insights.ai_report.status})</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {data.ml_insights.monte_carlo && (
+              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#171717]">Monte Carlo Risk ({data.ml_insights.monte_carlo.trials.toLocaleString()} runs)</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    data.ml_insights.monte_carlo.risk_label === "Low financial risk"
+                      ? "bg-[#DCFCE7] text-[#15803D]"
+                      : data.ml_insights.monte_carlo.risk_label === "Moderate execution risk"
+                        ? "bg-[#FEF3C7] text-[#B45309]"
+                        : "bg-[#FEE2E2] text-[#991B1B]"
+                  }`}>
+                    {data.ml_insights.monte_carlo.risk_label}
+                  </span>
+                </div>
+                <p className="text-[#525252]">12m profit prob.: <strong className="text-[#171717]">{data.ml_insights.monte_carlo.break_even_prob_12m}%</strong></p>
+                <p className="text-[#525252]">24m payback prob.: <strong className="text-[#171717]">{data.ml_insights.monte_carlo.payback_prob_24m}%</strong></p>
+                <p className="text-[#525252]">Overrun risk (&gt;25%): <strong className="text-[#171717]">{data.ml_insights.monte_carlo.runway_risk_pct}%</strong></p>
+                <p className="text-[#525252]">P50 M24 cash: <strong className="text-[#171717]">₹{formatInr(data.ml_insights.monte_carlo.p50_cash_24m)}</strong></p>
+                <p className="text-[#525252]">P90 cash buffer: <strong className="text-[#171717]">₹{formatInr(data.ml_insights.monte_carlo.recommended_cash_buffer)}</strong></p>
+              </div>
+            )}
+
+            {data.ml_insights.standout_ml && (
+              <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#171717]">Semantic Feature ML</span>
+                  <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-semibold text-[#991B1B]">
+                    {data.ml_insights.standout_ml.ml_novelty_score}% distinct
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#737373]">{data.ml_insights.standout_ml.embedding_mode}</p>
+                {data.ml_insights.standout_ml.per_item?.length > 0 ? (
+                  <ul className="space-y-1 pt-1">
+                    {data.ml_insights.standout_ml.per_item.slice(0, 3).map((it, idx) => (
+                      <li key={idx} className="rounded bg-white px-2 py-1 text-[11px] text-[#525252]">
+                        <strong className="text-[#171717]">{it.title}</strong>: {it.novelty_label} ({it.max_overlap_pct}% overlap)
+                        {it.matched_concepts?.length > 0 && ` · ${it.matched_concepts.join(", ")}`}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[#737373]">No Step 4 features saved yet.</p>
+                )}
+              </div>
+            )}
+
+            <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#171717]">Bayesian Proof &amp; Themes</span>
+                {data.ml_insights.bayesian_proof && (
+                  <span className="rounded-full border border-[#E5E5E5] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#525252]">
+                    {data.ml_insights.bayesian_proof.certainty_label}
+                  </span>
+                )}
+              </div>
+              {data.ml_insights.bayesian_proof && data.ml_insights.bayesian_proof.effective_sample > 0 ? (
+                <>
+                  <p className="text-[#525252]">
+                    Posterior willingness:{" "}
+                    <strong className="text-[#171717]">{data.ml_insights.bayesian_proof.posterior_mean_pct}%</strong>{" "}
+                    (95% CI: {data.ml_insights.bayesian_proof.ci_low_pct}%–{data.ml_insights.bayesian_proof.ci_high_pct}%)
+                  </p>
+                  <p className="text-[11px] text-[#737373]">
+                    Effective unbiased sample: n={data.ml_insights.bayesian_proof.effective_sample}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[#737373]">Collect survey or interview answers in Step 7 for Bayesian posterior proof.</p>
+              )}
+              {data.ml_insights.text_clusters?.length > 0 && (
+                <ul className="space-y-1 pt-1">
+                  {data.ml_insights.text_clusters.slice(0, 3).map((cl, i) => (
+                    <li key={i} className="rounded bg-white px-2 py-1 text-[11px] text-[#525252]">
+                      <strong className="text-[#171717]">{cl.theme}</strong> ({cl.count}, {cl.sentiment})
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Score history timeline */}
       {data.score_history?.length > 0 && (
         <div className={card}>

@@ -59,6 +59,7 @@ class FinalSummary(Base):
     payback_month: Mapped[Optional[int]] = mapped_column(Integer)
     confidence: Mapped[str] = mapped_column(String(20), default="Low")
     share_token: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True)
+    ml_insights_json: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now
     )

@@ -1051,6 +1051,7 @@ export default function Pricing() {
                 <input
                   type="number"
                   min="1"
+                  placeholder="e.g. 250"
                   className={box}
                   value={finalPrice}
                   onChange={(e) => setFinalPrice(e.target.value)}
@@ -1061,6 +1062,7 @@ export default function Pricing() {
                 <input
                   type="number"
                   min="0"
+                  placeholder="e.g. 120"
                   className={box}
                   value={costPerUnit}
                   onChange={(e) => setCostPerUnit(e.target.value)}
@@ -1070,6 +1072,7 @@ export default function Pricing() {
                 <input
                   type="number"
                   min="0"
+                  placeholder="e.g. 40000"
                   className={box}
                   value={fixedMonthlyCost}
                   onChange={(e) => setFixedMonthlyCost(e.target.value)}
@@ -1079,6 +1082,7 @@ export default function Pricing() {
                 <input
                   type="number"
                   min="1"
+                  placeholder="e.g. 40"
                   className={box}
                   value={monthlyGrowth}
                   onChange={(e) => setMonthlyGrowth(e.target.value)}

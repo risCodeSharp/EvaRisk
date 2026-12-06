@@ -252,6 +252,7 @@ export default function Idea() {
             </button>
           </div>
           <textarea id="idea" className={box} rows={3} maxLength={1000}
+            placeholder="Describe what you sell, how often customers buy, and what makes it worth paying for..."
             value={form.idea_text} onChange={set("idea_text")} />
           <div className="mt-1 flex justify-between text-xs text-[#737373]">
             <span className="text-[#D97706]">{voiceMsg}</span>
@@ -264,7 +265,8 @@ export default function Idea() {
             placeholder="e.g. clinic owners, college students, busy families" />
         </label>
         <label className="block text-sm font-medium text-[#171717]">What problem does it solve? *
-          <textarea className={box} rows={2} value={form.problem} onChange={set("problem")} />
+          <textarea className={box} rows={2} value={form.problem} onChange={set("problem")}
+            placeholder="e.g. Busy working professionals struggle to find fresh, healthy home-style lunches daily" />
         </label>
 
         <div>
@@ -345,6 +347,7 @@ export default function Idea() {
 
           <label className="block text-sm font-medium text-[#171717] sm:max-w-xs">Rough price per sale (₹)
             <input type="number" min="0" className={box}
+              placeholder="e.g. 180 or 799"
               value={form.rough_price} onChange={set("rough_price")} />
           </label>
         </div>
@@ -375,6 +378,7 @@ export default function Idea() {
 
         <label className="block text-sm font-medium text-[#171717]">Product or service details (optional)
           <textarea className={box} rows={2} value={form.product_description}
+            placeholder="e.g. Portion sizes, delivery schedule, key software features, or packages"
             onChange={set("product_description")} />
         </label>
 

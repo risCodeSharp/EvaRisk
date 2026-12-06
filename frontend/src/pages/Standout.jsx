@@ -651,6 +651,7 @@ export default function Standout() {
                   <input
                     type="number"
                     min="0"
+                    placeholder="e.g. 5000"
                     aria-label="Own idea one-time cost"
                     className={box}
                     value={customCost}
@@ -661,6 +662,7 @@ export default function Standout() {
                   <input
                     type="number"
                     min="0"
+                    placeholder="e.g. 1500"
                     aria-label="Own idea monthly cost"
                     className={box}
                     value={customMonthly}
@@ -960,8 +962,8 @@ export default function Standout() {
           <div className={`${card} space-y-4`}>
             <h2 className="text-base font-semibold text-[#171717]">Your improvement budgets</h2>
             {[
-              { label: "One-time budget (₹)", value: oneTimeBudget, setter: setOneTimeBudget, step: 5000 },
-              { label: "Monthly budget (₹)", value: monthlyBudget, setter: setMonthlyBudget, step: 1000 },
+              { label: "One-time budget (₹)", value: oneTimeBudget, setter: setOneTimeBudget, step: 5000, placeholder: "e.g. 30000" },
+              { label: "Monthly budget (₹)", value: monthlyBudget, setter: setMonthlyBudget, step: 1000, placeholder: "e.g. 5000" },
             ].map((b) => {
               const sliderVal = Math.min(500000, Math.max(0, Number(b.value) || 0));
               return (
@@ -970,6 +972,7 @@ export default function Standout() {
                     <input
                       type="number"
                       min="0"
+                      placeholder={b.placeholder}
                       className={box}
                       value={b.value}
                       onChange={(e) => b.setter(e.target.value)}

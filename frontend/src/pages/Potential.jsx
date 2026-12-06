@@ -194,15 +194,17 @@ export default function Potential() {
         : isSubscriptionOrDigital
         ? "Price per customer (₹)"
         : "Price per unit (₹)",
+      placeholder: isSubscriptionOrDigital ? "e.g. 799" : "e.g. 180",
     },
     {
       key: "cost",
       apiKey: "cost_per_unit",
       label: isSubscriptionOrDigital ? "Servicing cost per customer (₹)" : "Cost per unit (₹)",
+      placeholder: isSubscriptionOrDigital ? "e.g. 120" : "e.g. 90",
     },
-    { key: "budget", apiKey: "budget", label: "Money you can put in (₹)" },
-    { key: "customers", apiKey: "customers_per_month", label: "Customers per month" },
-    { key: "buyShare", apiKey: "buy_share", label: "People expected to buy (%)", max: 100 },
+    { key: "budget", apiKey: "budget", label: "Money you can put in (₹)", placeholder: isSubscriptionOrDigital ? "e.g. 50000" : "e.g. 150000" },
+    { key: "customers", apiKey: "customers_per_month", label: "Customers per month", placeholder: "e.g. 200" },
+    { key: "buyShare", apiKey: "buy_share", label: "People expected to buy (%)", max: 100, placeholder: "e.g. 20" },
   ];
 
   useEffect(() => {
@@ -439,6 +441,7 @@ export default function Potential() {
                         type="number"
                         min="0"
                         max={f.max}
+                        placeholder={f.placeholder}
                         className={box}
                         value={rawVal}
                         onChange={set(f.key)}
@@ -493,7 +496,9 @@ export default function Potential() {
             </div>
 
             <label className="block text-sm font-medium text-[#171717]">Typical market price (₹)
-              <input type="number" min="0" className={box} value={marketPrice}
+              <input type="number" min="0" className={box}
+                placeholder={`e.g. ${defaultMarketPrice(ideaMeta?.business_type)}`}
+                value={marketPrice}
                 onChange={(e) => { const v = e.target.value; setMarketPrice(v); setMarketSource(v ? "Typed by owner" : ""); }} />
             </label>
             <p className="text-xs text-[#737373]">

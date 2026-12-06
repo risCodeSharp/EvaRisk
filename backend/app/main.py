@@ -61,6 +61,9 @@ if str(engine.url).startswith("sqlite"):
             ]:
                 if col_name not in rcols:
                     conn.execute(text(f"ALTER TABLE test_responses ADD COLUMN {col_name} {col_def}"))
+        fcols = [row[1] for row in conn.execute(text("PRAGMA table_info(final_summaries)")).fetchall()]
+        if fcols and "ml_insights_json" not in fcols:
+            conn.execute(text("ALTER TABLE final_summaries ADD COLUMN ml_insights_json TEXT"))
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
