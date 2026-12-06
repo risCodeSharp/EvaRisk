@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   Download,
   FileText,
@@ -400,13 +401,13 @@ export default function AiReportDashboard({
     }
   };
 
-  const handleRegenerateChapter = async (sectionId) => {
-    if (!report?.id) return;
+  const handleRegenerateChapter = async (sectionId, targetReportId = report?.id) => {
+    if (!targetReportId) return;
     setError("");
     setRegenBusyId(sectionId);
     try {
       const updated = await api(
-        `/api/ideas/${ideaId}/reports/${report.id}/sections/${sectionId}/regenerate`,
+        `/api/ideas/${ideaId}/reports/${targetReportId}/sections/${sectionId}/regenerate`,
         {
           method: "POST",
           body: { model_tier: modelTier },
@@ -693,20 +694,34 @@ export default function AiReportDashboard({
 
           {/* Live Polling Progress */}
           {generating && jobStatus && (
-            <div className="rounded-xl border border-[#DC2626]/25 bg-[#FEF2F2] p-4">
+            <div className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#991B1B]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#DC2626]" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#DC2626]" aria-hidden="true" />
                   <span>
-                    Running AI synthesis ({jobStatus.completed_calls}/5 calls ·{" "}
+                    Running AI synthesis ({jobStatus.completed_calls}/{jobStatus.total_calls || 5} calls ·{" "}
                     {jobStatus.completed_sections}/{jobStatus.total_sections} chapters)
                   </span>
                 </div>
-                <span className="text-xs font-medium text-[#737373]">
+                <span className="text-xs font-medium text-[#525252]">
                   You can navigate away and return without losing progress.
                 </span>
               </div>
-              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white">
+              <div
+                className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"
+                role="progressbar"
+                aria-label="AI synthesis progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.max(
+                  8,
+                  Math.round(
+                    ((jobStatus.completed_sections || 0) /
+                      (jobStatus.total_sections || 10)) *
+                      100
+                  )
+                )}
+              >
                 <div
                   className="h-full bg-[#DC2626] transition-all duration-300"
                   style={{
@@ -722,20 +737,52 @@ export default function AiReportDashboard({
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {(jobStatus.sections || []).map((s, idx) => (
-                  <span
-                    key={s.section_id}
-                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                      s.status === "completed"
-                        ? "border-[#16A34A]/30 bg-[#DCFCE7] text-[#166534]"
-                        : s.status === "processing"
-                        ? "border-[#DC2626] bg-white text-[#DC2626]"
-                        : "border-[#E5E5E5] bg-white text-[#737373]"
-                    }`}
-                  >
-                    Ch {idx + 1}
-                  </span>
-                ))}
+                {(jobStatus.sections || []).map((s, idx) => {
+                  const isCompleted = s.status === "completed";
+                  const isProcessing = s.status === "processing";
+                  const isFailed = s.status === "failed" || s.status === "error";
+                  if (isFailed) {
+                    return (
+                      <span
+                        key={s.section_id}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#B91C1C] bg-white px-2 py-0.5 text-[11px] font-medium text-[#B91C1C]"
+                      >
+                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Ch {idx + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRegenerateChapter(s.section_id, jobStatus.id)}
+                          disabled={regenBusyId === s.section_id}
+                          className="ml-0.5 rounded font-semibold text-[#B91C1C] underline hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 focus-visible:ring-offset-1 disabled:opacity-50"
+                        >
+                          {regenBusyId === s.section_id ? "Retrying..." : "Retry"}
+                        </button>
+                      </span>
+                    );
+                  }
+                  return (
+                    <span
+                      key={s.section_id}
+                      aria-current={isProcessing ? "step" : undefined}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                        isCompleted
+                          ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                          : isProcessing
+                          ? "animate-pulse border-[#DC2626] bg-[#DC2626] font-semibold text-white"
+                          : "border-[#E5E7EB] bg-[#F3F4F6] text-[#4B5563]"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      ) : isProcessing ? (
+                        <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>Ch {idx + 1}</span>
+                    </span>
+                  );
+                })}
               </div>
             </div>
           )}

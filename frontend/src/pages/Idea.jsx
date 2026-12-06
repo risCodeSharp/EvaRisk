@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Globe } from "lucide-react";
+import { Check, Globe } from "lucide-react";
 import { api, upload } from "../lib/api";
 import {
   BUSINESS_TYPES, REVENUE_MODELS, AREA_TYPES, REACHES, REQUIRED,
@@ -25,15 +25,25 @@ const CLARITY_COLOR = { Vague: "#DC2626", Okay: "#D97706", Clear: "#16A34A" };
 function Chips({ options, value, onPick }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button key={o} type="button" onClick={() => onPick(o)}
-          className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
-            value === o
-              ? "border-[#DC2626] bg-[#FEE2E2] font-semibold text-[#991B1B]"
-              : "border-[#E5E5E5] bg-white text-[#525252] hover:border-[#D4D4D4] hover:bg-[#FAFAFA] hover:text-[#171717]"}`}>
-          {o}
-        </button>
-      ))}
+      {options.map((o) => {
+        const selected = value === o;
+        return (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onPick(o)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 focus-visible:ring-offset-2 ${
+              selected
+                ? "border-[#DC2626] bg-[#DC2626] font-semibold text-white"
+                : "border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF] hover:bg-[#F9FAFB]"
+            }`}
+          >
+            {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            <span>{o}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
