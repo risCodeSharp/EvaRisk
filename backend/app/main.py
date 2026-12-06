@@ -65,7 +65,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # CORS configuration
 _cors_raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 _cors_origins = [o.strip().rstrip("/") for o in _cors_raw.split(",") if o.strip()]
-_cors_regex = os.getenv("CORS_ORIGIN_REGEX", r"https://.*\.pages\.dev").strip() or None
+_cors_regex = os.getenv("CORS_ORIGIN_REGEX", r"https://.*\.(pages|workers)\.dev").strip() or None
 
 app.add_middleware(
     CORSMiddleware,

@@ -16,6 +16,6 @@ services:
       - key: CORS_ORIGINS
         value: https://localhost:5173
       - key: CORS_ORIGIN_REGEX
-        value: https://.*\.pages\.dev
+        value: https://.*\.(pages|workers)\.dev
       - key: UPLOAD_DIR
         value: /tmp/uploads
