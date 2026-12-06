@@ -51,7 +51,7 @@ EvaRisk is a full-stack startup validation platform built for founders to stress
 │   ├── Dockerfile            # Production Docker image (Python 3.12 + Chromium)
 │   └── requirements.txt
 ├── frontend/
-│   ├── public/_redirects     # SPA routing fallback for Cloudflare Pages
+│   ├── wrangler.jsonc        # Cloudflare Workers Static Assets & SPA routing
 │   ├── src/
 │   │   ├── components/       # Shared UI & AiReportDashboard
 │   │   ├── data/             # Pricing model presets & static definitions
