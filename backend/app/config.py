@@ -7,6 +7,8 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "sqlite:///./dev.db"
 )
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 # Folder for uploaded files (kept out of git)
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
