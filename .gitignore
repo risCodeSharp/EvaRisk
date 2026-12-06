@@ -20,6 +20,7 @@ dist/
 # IDE
 .vscode/
 .idea/
+.zip
 
 # Operating system
 .DS_Store
@@ -27,5 +28,5 @@ Thumbs.db
 
 # Build files
 build/
-
+docs/
 uploads/
