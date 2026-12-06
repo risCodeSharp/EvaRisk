@@ -1252,13 +1252,17 @@ export default function Pricing() {
 
             <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-                <p className="text-[var(--muted)]">Current gross margin</p>
-                <p className={`mt-0.5 text-lg font-bold ${
-                  marginPlanner.currentMarginPct >= marginPlanner.mPct
-                    ? "text-[var(--success)]"
-                    : marginPlanner.currentMarginPct > 0
-                    ? "text-[var(--text)]"
-                    : "text-[var(--danger)]"
+                <div className="flex items-center justify-between gap-1">
+                  <p className="text-[var(--muted)]">Current gross margin</p>
+                  {marginPlanner.currentMarginPct >= marginPlanner.mPct && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-[var(--success-border)] bg-[var(--success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--success)]">
+                      <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                      <span>On target</span>
+                    </span>
+                  )}
+                </div>
+                <p className={`mt-0.5 text-lg font-semibold ${
+                  marginPlanner.currentMarginPct <= 0 ? "text-[var(--danger)]" : "text-[var(--text)]"
                 }`}>
                   {marginPlanner.currentMarginPct}%
                 </p>
@@ -1365,30 +1369,51 @@ export default function Pricing() {
                 <h2 className="mb-3 text-base font-semibold text-[var(--text)]">Profit and payback summary</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                    <p className="text-xs text-[var(--muted)]">Break-even</p>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs text-[var(--muted)]">Break-even</p>
+                      {breakEvenWithinWindow && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within target window">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
                     <p
-                      className={`mt-0.5 text-2xl font-bold ${breakEvenWithinWindow ? "text-[var(--success)]" : "text-[var(--text)]"}`}
+                      className="mt-0.5 text-2xl font-bold text-[var(--text)]"
                       aria-label="Break-even units"
                     >
                       {formatInr(res.breakEvenUnits)} units
                     </p>
-                    <p className={`text-xs font-medium ${signedProfitPerUnit.textCls}`}>
+                    <p className={`text-xs font-semibold ${signedProfitPerUnit.textCls}`}>
                       Profit/unit {signedProfitPerUnit.text}
                     </p>
                   </div>
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                    <p className="text-xs text-[var(--muted)]">First profit</p>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs text-[var(--muted)]">First profit</p>
+                      {firstProfitWithinWindow && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within target window">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
                     <p
-                      className={`mt-0.5 text-2xl font-bold ${firstProfitWithinWindow ? "text-[var(--success)]" : "text-[var(--text)]"}`}
+                      className="mt-0.5 text-2xl font-bold text-[var(--text)]"
                       aria-label="First profit month"
                     >
                       {res.firstProfitMonth ? `Month ${res.firstProfitMonth}` : "Not within 3 years"}
                     </p>
                   </div>
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                    <p className="text-xs text-[var(--muted)]">Payback</p>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs text-[var(--muted)]">Payback</p>
+                      {paybackWithinWindow && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within target window">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
                     <p
-                      className={`mt-0.5 text-2xl font-bold ${paybackWithinWindow ? "text-[var(--success)]" : "text-[var(--text)]"}`}
+                      className="mt-0.5 text-2xl font-bold text-[var(--text)]"
                       aria-label="Payback month"
                     >
                       {res.paybackMonth ? `Month ${res.paybackMonth}` : "Not within 3 years"}
@@ -1486,34 +1511,46 @@ export default function Pricing() {
                     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5">
                       <div className="flex items-center justify-between gap-1">
                         <p className="text-[var(--muted)]">12m profit prob.</p>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${m12.pillCls}`}>{m12.label}</span>
+                        <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${m12.pillCls}`}>
+                          {m12.tone === "success" && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                          <span>{m12.label}</span>
+                        </span>
                       </div>
-                      <p className={`mt-0.5 text-base font-bold ${m12.textCls}`}>{monteCarlo.breakEvenProb12m}%</p>
+                      <p className="mt-0.5 text-base font-semibold text-[var(--text)]">{monteCarlo.breakEvenProb12m}%</p>
                     </div>
                     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5">
                       <div className="flex items-center justify-between gap-1">
                         <p className="text-[var(--muted)]">24m payback prob.</p>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${m24.pillCls}`}>{m24.label}</span>
+                        <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${m24.pillCls}`}>
+                          {m24.tone === "success" && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                          <span>{m24.label}</span>
+                        </span>
                       </div>
-                      <p className={`mt-0.5 text-base font-bold ${m24.textCls}`}>
+                      <p className="mt-0.5 text-base font-semibold text-[var(--text)]">
                         {monteCarlo.paybackProb24m}%
                       </p>
                     </div>
                     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5">
                       <div className="flex items-center justify-between gap-1">
                         <p className="text-[var(--muted)]">Budget overrun risk</p>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${mOverrun.pillCls}`}>{mOverrun.label}</span>
+                        <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${mOverrun.pillCls}`}>
+                          {mOverrun.tone === "success" && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                          <span>{mOverrun.label}</span>
+                        </span>
                       </div>
-                      <p className={`mt-0.5 text-base font-bold ${mOverrun.textCls}`}>
+                      <p className="mt-0.5 text-base font-semibold text-[var(--text)]">
                         {monteCarlo.runwayRiskPct}%
                       </p>
                     </div>
                     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-2.5">
                       <div className="flex items-center justify-between gap-1">
                         <p className="text-[var(--muted)]">Safe cash buffer</p>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${mBuffer.pillCls}`}>{mBuffer.label}</span>
+                        <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${mBuffer.pillCls}`}>
+                          {mBuffer.tone === "success" && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                          <span>{mBuffer.label}</span>
+                        </span>
                       </div>
-                      <p className={`mt-0.5 text-base font-bold ${mBuffer.textCls}`}>₹{formatInr(monteCarlo.recommendedCashBuffer)}</p>
+                      <p className="mt-0.5 text-base font-semibold text-[var(--text)]">₹{formatInr(monteCarlo.recommendedCashBuffer)}</p>
                     </div>
                   </div>
 
@@ -1546,10 +1583,10 @@ export default function Pricing() {
                           <tr key={pt.month} className="border-t border-[var(--border-subtle)]">
                             <td className="py-2 font-medium text-[var(--text)]">M{pt.month}</td>
                             <td className="py-2 text-[var(--muted)]">{formatInr(pt.units)}</td>
-                            <td className={`py-2 font-normal ${mp.textCls}`}>
+                            <td className={`py-2 font-semibold ${mp.textCls}`}>
                               {mp.text}
                             </td>
-                            <td className={`py-2 text-right font-normal ${cn.textCls}`}>
+                            <td className={`py-2 text-right font-semibold ${cn.textCls}`}>
                               {cn.text}
                             </td>
                           </tr>

@@ -49,7 +49,7 @@ export function getRiskBadgeMeta(riskLabel, paybackProb24m, runwayRiskPct) {
   if (low.includes("low") || (paybackProb24m >= RISK_THRESHOLDS.payback24m.healthyMin && runwayRiskPct <= RISK_THRESHOLDS.overrunPct.healthyMax)) {
     return {
       tone: "success",
-      badgeCls: "bg-[var(--success-bg)] text-[var(--success)]",
+      badgeCls: "border border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)]",
       textCls: "text-[var(--success)]",
       statusText: "Healthy",
     };
@@ -110,15 +110,15 @@ export function getRiskMetricMeta(kind, value, plannedCash = 0) {
   }
 
   if (tone === "success") {
-    return { tone, textCls: "text-[var(--success)]", pillCls: "bg-[var(--success-bg)] text-[var(--success)]", label: "Healthy" };
+    return { tone, textCls: "text-[var(--text)]", pillCls: "border border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]", label: "Healthy" };
   }
   if (tone === "warning") {
-    return { tone, textCls: "text-[var(--warning)]", pillCls: "bg-[var(--warning-bg)] text-[var(--warning)]", label: "Watch" };
+    return { tone, textCls: "text-[var(--text)]", pillCls: "bg-[var(--warning-bg)] text-[var(--warning)]", label: "Watch" };
   }
   if (tone === "neutral") {
     return { tone, textCls: "text-[var(--text)]", pillCls: "bg-[var(--page)] text-[var(--muted)]", label: "Buffer" };
   }
-  return { tone, textCls: "text-[var(--danger)]", pillCls: "bg-[var(--danger-bg)] text-[var(--danger)]", label: "High risk" };
+  return { tone, textCls: "text-[var(--text)]", pillCls: "bg-[var(--danger-bg)] text-[var(--danger)]", label: "High risk" };
 }
 
 export function getSignedAmountMeta(amount) {

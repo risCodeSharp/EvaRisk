@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
+  Check,
   Plus,
   Receipt,
   Save,
@@ -493,14 +494,28 @@ export default function Expenses() {
                     </p>
                   </div>
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                    <p className="text-xs text-[var(--muted)]">First profit</p>
-                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.firstProfitMonth && liveForecast.firstProfitMonth <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs text-[var(--muted)]">First profit</p>
+                      {liveForecast.firstProfitMonth && liveForecast.firstProfitMonth <= 12 && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within 12 months">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xl font-bold text-[var(--text)]">
                       {liveForecast.firstProfitMonth ? `Month ${liveForecast.firstProfitMonth}` : "Not within 3 yrs"}
                     </p>
                   </div>
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                    <p className="text-xs text-[var(--muted)]">Payback</p>
-                    <p className={`mt-0.5 text-xl font-bold ${liveForecast.paybackMonth && liveForecast.paybackMonth <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs text-[var(--muted)]">Payback</p>
+                      {liveForecast.paybackMonth && liveForecast.paybackMonth <= 12 && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within 12 months">
+                          <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xl font-bold text-[var(--text)]">
                       {liveForecast.paybackMonth ? `Month ${liveForecast.paybackMonth}` : "Not within 3 yrs"}
                     </p>
                   </div>

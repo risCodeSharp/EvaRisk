@@ -3,10 +3,12 @@
 :root {
   color-scheme: light;
   --brand: #DC2626;
-  --brand-hover: #991B1B;
+  --brand-hover: #B91C1C;
   --brand-tint: #FEF2F2;
-  --success: #15803D;
-  --success-bg: #DCFCE7;
+  --success: #0F766E;
+  --success-bg: #F0FDFA;
+  --success-border: #99F6E4;
+  --success-strong-bg: #CCFBF1;
   --warning: #B45309;
   --warning-bg: #FEF3C7;
   --danger: #B91C1C;
@@ -25,7 +27,7 @@
 
 @theme {
   --color-primary: #DC2626;
-  --color-primary-deep: #991B1B;
+  --color-primary-deep: #B91C1C;
   --color-primary-soft: #FEF2F2;
   --color-primary-accent: #EF4444;
   --color-background: #FAFAFA;
@@ -34,8 +36,8 @@
   --color-input-border: #D1D5DB;
   --color-text: #111827;
   --color-muted: #6B7280;
-  --color-success: #15803D;
-  --color-success-soft: #DCFCE7;
+  --color-success: #0F766E;
+  --color-success-soft: #CCFBF1;
   --color-warning: #B45309;
   --color-warning-soft: #FEF3C7;
   --color-danger: #B91C1C;

@@ -66,7 +66,7 @@ export default function StepBar({ id, current, completedStep }) {
         const style = isCurrent
           ? "bg-[var(--brand)] text-white font-semibold shadow-xs"
           : isDone
-            ? "bg-[var(--success-bg)] text-[var(--success)] font-medium hover:opacity-90"
+            ? "border border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)] font-medium hover:opacity-90"
             : "text-[var(--muted)] font-medium hover:bg-[var(--page)] hover:text-[var(--text)]";
         const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${style}`;
         const inner = (

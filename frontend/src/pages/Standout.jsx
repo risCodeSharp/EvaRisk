@@ -834,9 +834,16 @@ export default function Standout() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs font-medium text-[var(--muted)]">Projected potential score</p>
-                <p className="mt-1 text-4xl font-bold tracking-tight text-[var(--success)]" aria-label="Projected score">
-                  {evalRes.newScore}
-                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <p className="text-4xl font-bold tracking-tight text-[var(--text)]" aria-label="Projected score">
+                    {evalRes.newScore}
+                  </p>
+                  {evalRes.pointsCounted > 0 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-[var(--success-border)] bg-[var(--success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
+                      +{evalRes.pointsCounted} pts
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-[var(--muted)]">
                   From {evalRes.currentScore} (+{evalRes.pointsCounted} of 15 pts counted)
                 </p>

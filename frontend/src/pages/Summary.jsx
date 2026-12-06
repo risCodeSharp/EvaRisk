@@ -215,9 +215,9 @@ export default function Summary() {
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold ${
                 h.success_rate >= 70 && h.payback_month
-                  ? "bg-[var(--success-bg)] text-[var(--success)]"
+                  ? "border border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)]"
                   : h.success_rate >= 50
                   ? "bg-[var(--warning-bg)] text-[var(--warning)]"
                   : "bg-[var(--danger-bg)] text-[var(--danger)]"
@@ -280,13 +280,7 @@ export default function Summary() {
             <span className={tagCls}>{h.success_source}</span>
           </div>
           <p
-            className={`mt-2.5 text-3xl font-bold tracking-tight ${
-              h.success_rate >= 70
-                ? "text-[var(--success)]"
-                : h.success_rate >= 50
-                ? "text-[var(--warning)]"
-                : "text-[var(--danger)]"
-            }`}
+            className="mt-2.5 text-3xl font-bold tracking-tight text-[var(--text)]"
             aria-label="Success rate"
           >
             {h.success_rate}%
@@ -312,18 +306,21 @@ export default function Summary() {
           </p>
         </div>
 
-        <div className={`${card} border-t-2 ${h.first_profit_month && h.first_profit_month <= 12 ? "border-t-[var(--success)]" : "border-t-[var(--text)]"}`}>
+        <div className={`${card} border-t-2 border-t-[var(--text)]`}>
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
               <CalendarCheck className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
               <span>First profit</span>
+              {h.first_profit_month && h.first_profit_month <= 12 && (
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within 12 months">
+                  <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                </span>
+              )}
             </p>
             <span className={tagCls}>{h.cost_source}</span>
           </div>
           <p
-            className={`mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight ${
-              h.first_profit_month && h.first_profit_month <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"
-            }`}
+            className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"
             aria-label="First profit"
           >
             {h.first_profit_month ? `Month ${h.first_profit_month}` : "Not within 3 yrs"}
@@ -331,18 +328,21 @@ export default function Summary() {
           <p className="mt-1.5 text-xs text-[var(--muted)]">First positive operating month</p>
         </div>
 
-        <div className={`${card} border-t-2 ${h.payback_month && h.payback_month <= 12 ? "border-t-[var(--success)]" : "border-t-[var(--text)]"}`}>
+        <div className={`${card} border-t-2 border-t-[var(--text)]`}>
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
               <Clock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
               <span>Money back (payback)</span>
+              {h.payback_month && h.payback_month <= 12 && (
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--success-strong-bg)] text-[var(--success)]" title="Within 12 months">
+                  <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                </span>
+              )}
             </p>
             <span className={tagCls}>{h.cost_source}</span>
           </div>
           <p
-            className={`mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight ${
-              h.payback_month && h.payback_month <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"
-            }`}
+            className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"
             aria-label="Payback"
           >
             {h.payback_month ? `Month ${h.payback_month}` : "Not within 3 yrs"}

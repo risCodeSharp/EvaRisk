@@ -24,10 +24,6 @@ import { api, getToken } from "../lib/api";
 import { formatInr } from "../lib/pricing";
 import {
   ALERT_DANGER,
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  CARD_SELECTED,
-  CARD_UNSELECTED,
 } from "../lib/semanticTokens";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
@@ -41,21 +37,21 @@ const DEPTH_CHOICES = [
 ];
 
 const MODEL_CHOICES = [
-  { key: "flash", label: "Gemini Flash", desc: "Fast & low-cost (default)" },
-  { key: "pro", label: "Gemini Pro", desc: "Deep reasoning mode" },
+  { key: "flash", label: "Gemini Flash", desc: "Fast & low-cost", note: "(default)", badge: null },
+  { key: "pro", label: "Gemini Pro", desc: "Deep reasoning mode", note: null, badge: "Slower · higher cost" },
 ];
 
 function VerdictBadge({ label }) {
   const low = (label || "").toLowerCase();
-  let cls = "border-[var(--brand)]/30 bg-[var(--danger-bg)] text-[var(--brand-hover)]";
-  if (low === "go") cls = "border-[var(--success)]/30 bg-[var(--success-bg)] text-[#166534]";
+  let cls = "border-[var(--danger)]/30 bg-[var(--danger-bg)] text-[var(--danger)]";
+  if (low === "go") cls = "border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)]";
   else if (low.includes("conditional"))
-    cls = "border-[#F59E0B]/30 bg-[var(--warning-bg)] text-[#92400E]";
+    cls = "border-[var(--warning)]/30 bg-[var(--warning-bg)] text-[var(--warning)]";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tracking-wide ${cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${cls}`}
     >
-      <CheckCircle2 className="h-3.5 w-3.5" />
+      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label || "Conditional Go"}</span>
     </span>
   );
@@ -576,9 +572,9 @@ export default function AiReportDashboard({
         <div className={`${card} space-y-4`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--danger-bg)] text-[var(--brand)]">
-                  <Sparkles className="h-4 w-4" />
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[var(--text)]">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <h2 className="text-lg font-bold text-[var(--text)]">
                   AI Business Validation Report Generator
@@ -590,30 +586,44 @@ export default function AiReportDashboard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {versions.length > 0 && (
-                <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-2.5 py-1.5 text-xs">
-                  <History className="h-3.5 w-3.5 text-[var(--muted)]" />
-                  <select
-                    aria-label="Report version history"
-                    value={report?.id || ""}
-                    onChange={(e) => loadSpecificReport(Number(e.target.value))}
-                    className="bg-transparent font-medium text-[var(--text)] focus:outline-none"
-                  >
-                    {versions.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        v{v.report_version} · {v.depth} ({v.status})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {versions.length > 0 && (() => {
+                const curVer = versions.find((v) => v.id === report?.id) || versions[0];
+                const curStatus = curVer?.status || report?.status || "completed";
+                return (
+                  <div className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]">
+                    <History className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
+                    {curStatus === "completed" ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                    ) : curStatus === "failed" ? (
+                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--danger)]" aria-hidden="true" />
+                    ) : (
+                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--muted)]" aria-hidden="true" />
+                    )}
+                    <select
+                      aria-label="Report version history"
+                      value={report?.id || ""}
+                      onChange={(e) => loadSpecificReport(Number(e.target.value))}
+                      className="bg-transparent font-medium text-[var(--text)] focus:outline-none"
+                    >
+                      {versions.map((v) => {
+                        const marker = v.status === "completed" ? "✓ " : v.status === "failed" ? "⚠ " : "• ";
+                        return (
+                          <option key={v.id} value={v.id}>
+                            {marker}v{v.report_version} · {v.depth} ({v.status})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                );
+              })()}
 
               {report?.status === "completed" || report?.status === "partially_completed" ? (
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
-                  className={BTN_SECONDARY}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--muted)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Download className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
                   <span>{downloadingPdf ? "Exporting..." : "Download Full PDF"}</span>
@@ -624,7 +634,7 @@ export default function AiReportDashboard({
                 type="button"
                 onClick={() => handleGenerate(Boolean(report))}
                 disabled={generating}
-                className={BTN_PRIMARY}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:bg-[#FCA5A5] disabled:text-[#7F1D1D]"
               >
                 {generating ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -649,20 +659,23 @@ export default function AiReportDashboard({
           {/* Depth & Model selectors */}
           <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-4 md:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                Report Depth
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                REPORT DEPTH
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div role="radiogroup" aria-label="Report Depth" className="grid grid-cols-3 gap-2">
                 {DEPTH_CHOICES.map((d) => {
                   const active = depth === d.key;
                   return (
                     <button
                       key={d.key}
                       type="button"
-                      aria-pressed={active}
+                      role="radio"
+                      aria-checked={active}
                       onClick={() => setDepth(d.key)}
                       className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
-                        active ? CARD_SELECTED : `${CARD_UNSELECTED} bg-[var(--page)]`
+                        active
+                          ? "border-2 border-[var(--brand)] bg-[var(--surface)]"
+                          : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
                       }`}
                     >
                       {active && (
@@ -682,20 +695,23 @@ export default function AiReportDashboard({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                AI Reasoning Model Tier
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                AI REASONING MODEL TIER
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div role="radiogroup" aria-label="AI Reasoning Model Tier" className="grid grid-cols-2 gap-2">
                 {MODEL_CHOICES.map((m) => {
                   const active = modelTier === m.key;
                   return (
                     <button
                       key={m.key}
                       type="button"
-                      aria-pressed={active}
+                      role="radio"
+                      aria-checked={active}
                       onClick={() => setModelTier(m.key)}
                       className={`relative rounded-lg px-3 py-2 text-left transition-colors ${
-                        active ? CARD_SELECTED : `${CARD_UNSELECTED} bg-[var(--page)]`
+                        active
+                          ? "border-2 border-[var(--brand)] bg-[var(--surface)]"
+                          : "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--muted)] hover:bg-[var(--page)]"
                       }`}
                     >
                       {active && (
@@ -706,8 +722,18 @@ export default function AiReportDashboard({
                           <Check className="h-2.5 w-2.5" />
                         </span>
                       )}
-                      <div className="pr-5 text-xs font-bold text-[var(--text)]">{m.label}</div>
-                      <div className="text-[11px] text-[var(--muted)]">{m.desc}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 pr-5">
+                        <span className="text-xs font-bold text-[var(--text)]">{m.label}</span>
+                        {m.badge && (
+                          <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+                            {m.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-[var(--muted)]">
+                        {m.desc}
+                        {m.note && <span className="ml-1 text-[var(--muted)]">{m.note}</span>}
+                      </div>
                     </button>
                   );
                 })}
@@ -789,7 +815,7 @@ export default function AiReportDashboard({
                       aria-current={isProcessing ? "step" : undefined}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                         isCompleted
-                          ? "border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success)]"
+                          ? "border-[var(--success-border)] bg-[var(--success-strong-bg)] text-[var(--success)]"
                           : isProcessing
                           ? "animate-pulse border-[var(--brand)] bg-[var(--brand)] font-semibold text-white"
                           : "border-[var(--border-subtle)] bg-[var(--track)] text-[var(--muted-chip)]"
@@ -909,7 +935,7 @@ export default function AiReportDashboard({
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   Success Rate
                 </p>
-                <p className="mt-1 text-2xl font-bold text-[var(--success)]">
+                <p className="mt-1 text-2xl font-bold text-[var(--text)]">
                   {verdict.success_rate ?? "—"}%
                 </p>
                 <p className="text-[11px] text-[var(--muted)]">{verdict.confidence} confidence</p>
@@ -946,10 +972,18 @@ export default function AiReportDashboard({
                 </p>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                  Full Payback
-                </p>
-                <p className={`mt-1 text-xl font-bold ${pricing.payback_month && pricing.payback_month <= 12 ? "text-[var(--success)]" : "text-[var(--text)]"}`}>
+                <div className="flex items-center justify-between gap-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                    Full Payback
+                  </p>
+                  {pricing.payback_month && pricing.payback_month <= 12 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-[var(--success-border)] bg-[var(--success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--success)]">
+                      <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                      <span>&le;12m</span>
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xl font-bold text-[var(--text)]">
                   {pricing.payback_month ? `Month ${pricing.payback_month}` : ">36 months"}
                 </p>
                 <p className="text-[11px] text-[var(--muted)]">
