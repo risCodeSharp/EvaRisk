@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import { scorePotential, isLeanDigitalIdea, defaultMarketPrice, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
 import {
@@ -324,6 +325,7 @@ export default function Potential() {
       });
       setMsg(out.total_score === r.total ? `Saved. Score ${out.total_score}` : `Saved. The server score is ${out.total_score}, which differs from the screen. Please tell your developer.`);
       setLastSavedSig(JSON.stringify({ f: form, marketPrice, marketSource }));
+      notifyStepProgress();
       api(`/api/ideas/${id}/assess/history`).then(setHistory).catch(() => {});
       return true;
     } catch (e) { setError(e.message); return false; }

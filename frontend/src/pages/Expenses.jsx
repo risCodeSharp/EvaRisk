@@ -15,6 +15,7 @@ import {
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { markStep6Done, notifyStepProgress } from "../lib/stepAccess";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { calculatePricing, formatInr } from "../lib/pricing";
@@ -276,6 +277,8 @@ export default function Expenses() {
           ? `Saved expenses (₹${formatInr(saved.total_monthly_cost)}/mo) and synced fixed monthly cost to Step 5.`
           : `Saved monthly expenses (₹${formatInr(saved.total_monthly_cost)}/mo).`,
       );
+      markStep6Done(id);
+      notifyStepProgress();
       return true;
     } catch (e) {
       setError(e.message);

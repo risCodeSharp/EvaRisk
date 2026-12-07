@@ -19,6 +19,7 @@ import {
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 
 const FIELDS = [
   "title", "business_type", "idea_text", "who_for", "problem", "revenue_model",
@@ -142,6 +143,7 @@ export default function Idea() {
     setError(""); setMsg(""); setBusy(true);
     try {
       await api(`/api/ideas/${id}`, { method: "PUT", body: toBody() });
+      notifyStepProgress();
       setMsg("Saved");
       return true;
     } catch (e) { setError(e.message); return false; }

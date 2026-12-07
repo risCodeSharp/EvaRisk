@@ -17,6 +17,7 @@ import {
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import {
@@ -416,6 +417,7 @@ export default function Competitors() {
       });
       setRows(saved.competitors.length > 0 ? saved.competitors.map(toFormRow) : [BLANK_ROW()]);
       setOffer(toFormRow(saved.offer || {}));
+      notifyStepProgress();
       setMsg(`Saved. Verdict: ${saved.comparison.verdict}`);
       return true;
     } catch (e) {

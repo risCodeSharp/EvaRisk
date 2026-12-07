@@ -228,3 +228,38 @@ input[type="range"].brand-slider::-moz-range-thumb {
   background-size: 200% 100%;
   animation: synthesis-shimmer 1.4s linear infinite;
 }
+
+@keyframes evaSpinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes evaSpinReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes evaDotWave {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.eva-ring-outer {
+  animation: evaSpinSlow 1.35s linear infinite;
+}
+
+.eva-ring-inner {
+  animation: evaSpinReverse 1.9s linear infinite;
+}
+
+.eva-dot-wave {
+  animation: evaDotWave 1.2s ease-in-out infinite;
+}

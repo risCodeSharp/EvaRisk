@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Check, CheckCircle2, HelpCircle, Plus, Save,
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
@@ -787,6 +788,7 @@ export default function Pricing() {
           ? "Saved. Break-even is impossible at this price."
           : `Saved. Break-even ${saved.break_even_units} units, money needed ₹${formatInr(saved.cash_needed)}.`,
       );
+      notifyStepProgress();
       return true;
     } catch (e) {
       setError(e.message);

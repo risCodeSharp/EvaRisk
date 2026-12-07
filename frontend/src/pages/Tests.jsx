@@ -40,6 +40,7 @@ import {
 import StepBar from "../components/StepBar";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 import { api, getToken } from "../lib/api";
 import { evaluateEvidence } from "../lib/evidence";
 import {
@@ -567,6 +568,7 @@ export default function Tests() {
     try {
       const res = await api(`/api/ideas/${id}/tests`, { method: "POST", body: buildPayload(action) });
       hydrate(res, true);
+      notifyStepProgress();
       if (successMessage) setMsg(successMessage);
       return true;
     } catch (e) {
@@ -2301,10 +2303,14 @@ export default function Tests() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate(`/ideas/${id}/summary`)}
+                disabled={busy}
+                onClick={async () => {
+                  const ok = await saveWithAction("save_proof");
+                  if (ok) navigate(`/ideas/${id}/summary`);
+                }}
                 className={`${BTN_PRIMARY} w-full`}
               >
-                <span>Next: Final summary</span> <ArrowRight className="h-4 w-4" />
+                <span>{busy ? "Saving..." : "Next: Final summary"}</span> <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 type="button"

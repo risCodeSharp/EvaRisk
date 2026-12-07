@@ -1,6 +1,26 @@
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import StepBar from "./StepBar";
+
+function BrandOrbitalSpinner() {
+  return (
+    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--brand)]/20 bg-[var(--brand-tint)]">
+      <span
+        className="absolute inset-0 rounded-2xl border border-[var(--brand)]/25 animate-ping opacity-25"
+        aria-hidden="true"
+      />
+      <span
+        className="eva-ring-outer absolute h-9 w-9 rounded-full border-2 border-transparent border-t-[var(--brand)] border-r-[var(--brand)]/40"
+        aria-hidden="true"
+      />
+      <span
+        className="eva-ring-inner absolute h-5 w-5 rounded-full border-2 border-transparent border-b-[#F87171] border-l-[var(--brand)]/60"
+        aria-hidden="true"
+      />
+      <span className="h-2 w-2 rounded-full bg-[var(--brand)]" aria-hidden="true" />
+    </div>
+  );
+}
 
 function SkeletonBlock({ className = "" }) {
   return <div className={`eva-skeleton ${className}`} aria-hidden="true" />;
@@ -128,13 +148,7 @@ export default function PageLoader({
         <div className="h-1 w-full eva-progress-bar" aria-hidden="true" />
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3.5">
-            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--brand)]/20 bg-[var(--brand-tint)] text-[var(--brand)]">
-              <span
-                className="absolute inset-0 rounded-xl border border-[var(--brand)]/25 animate-ping opacity-30"
-                aria-hidden="true"
-              />
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            </div>
+            <BrandOrbitalSpinner />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-bold tracking-tight text-[var(--text)]">{title}</p>
@@ -156,8 +170,12 @@ export default function PageLoader({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-1 text-[11px] font-medium text-[var(--muted)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)] animate-pulse" aria-hidden="true" />
-                Syncing live data
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="eva-dot-wave h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
+                  <span className="eva-dot-wave h-1.5 w-1.5 rounded-full bg-[var(--brand)]" style={{ animationDelay: "180ms" }} />
+                  <span className="eva-dot-wave h-1.5 w-1.5 rounded-full bg-[var(--brand)]" style={{ animationDelay: "360ms" }} />
+                </span>
+                <span>Loading step</span>
               </span>
             )}
           </div>

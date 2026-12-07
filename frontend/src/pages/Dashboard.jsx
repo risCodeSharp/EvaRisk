@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Copy, ExternalLink, GitCompareArrows, Lightbulb, Plus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, GitCompareArrows, Lightbulb, Loader2, Plus, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import { UI } from "../components/ui";
 import PageLoader from "../components/PageLoader";
@@ -22,6 +22,7 @@ export default function Dashboard() {
   const nav = useNavigate();
   const [ideas, setIdeas] = useState(null);
   const [selected, setSelected] = useState([]);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   const load = () =>
@@ -30,10 +31,16 @@ export default function Dashboard() {
   useEffect(() => { load(); }, []);
 
   const create = async () => {
+    if (creating) return;
+    setError("");
+    setCreating(true);
     try {
       const idea = await api("/api/ideas", { method: "POST", body: {} });
       nav(`/ideas/${idea.id}/idea`);
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      setError(e.message);
+      setCreating(false);
+    }
   };
 
   const duplicate = async (id) => {
@@ -83,9 +90,9 @@ export default function Dashboard() {
             <GitCompareArrows className="h-4 w-4 text-[#DC2626]" />
             <span>{t("dashboard.compareSelected")} ({selected.length}/2)</span>
           </button>
-          <button onClick={create} className={UI.btnPrimary}>
-            <Plus className="h-4 w-4" />
-            <span>{t("dashboard.startNew")}</span>
+          <button onClick={create} disabled={creating} className={UI.btnPrimary}>
+            {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            <span>{creating ? "Starting idea..." : t("dashboard.startNew")}</span>
           </button>
         </div>
       </div>
@@ -95,7 +102,18 @@ export default function Dashboard() {
           {error}
         </p>
       )}
-      {ideas === null && !error && (
+      {creating && (
+        <div className="mb-6">
+          <PageLoader
+            inline
+            variant="split"
+            currentStep={1}
+            title="Starting new idea · Preparing Step 1"
+            subtitle="Setting up your 8-step validation workspace and unlocking Step 1 (Your idea)..."
+          />
+        </div>
+      )}
+      {!creating && ideas === null && !error && (
         <PageLoader
           inline
           variant="table"

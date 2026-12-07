@@ -18,6 +18,7 @@ import {
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
 import PageLoader from "../components/PageLoader";
+import { notifyStepProgress } from "../lib/stepAccess";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { resolveCriteria } from "../lib/compare";
@@ -475,6 +476,7 @@ export default function Standout() {
         method: "PUT",
         body: payload,
       });
+      notifyStepProgress();
       setMsg(`Saved. Projected score ${out.new_score}, uniqueness ${out.uniqueness}.`);
       return true;
     } catch (e) {
