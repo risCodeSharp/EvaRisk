@@ -218,3 +218,32 @@ def test_ai_market_prices_endpoint(client, monkeypatch):
     assert body["items"][1]["website"] == ""
     assert body["items"][2]["channel"] == "Local & Online"
     assert body["typical_price"] == 250.0
+
+
+def test_ai_market_prices_geo_blocked_fallback(client, monkeypatch):
+    from app.services import gemini_ranges
+
+    h = signup(client, email="geo_mp@example.com")
+    i = client.post(
+        "/api/ideas",
+        headers=h,
+        json={"title": "Guwahati Kitchen", "business_type": "Food and grocery", "city": "Guwahati", "rough_price": 200},
+    ).json()["id"]
+
+    class GeoBlockedResp:
+        status_code = 400
+
+        def json(self):
+            return {"error": {"message": "User location is not supported for the API use."}}
+
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(gemini_ranges.requests, "post", lambda *a, **kw: GeoBlockedResp())
+
+    r = client.post(f"/api/ideas/{i}/ai-market-prices", headers=h, json={"area": "Guwhati"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["available"] is True
+    assert body["model"] == "category-benchmark"
+    assert body["typical_price"] and body["typical_price"] > 0
+    assert len(body["items"]) >= 3
+    assert any("Guwhati" in item["location"] or "Guwhati" in item["serving_area"] for item in body["items"])

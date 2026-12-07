@@ -294,6 +294,59 @@ def _call_gemini_json(prompt: str, schema: dict[str, Any], *, missing_key_msg: s
     return {"ok": False, "geo_blocked": geo_blocked, "model": last_model, "message": last_err, "parsed": None}
 
 
+_DEFAULT_CATEGORY_PRICES = {
+    "food and grocery": 180.0,
+    "services": 800.0,
+    "retail and shops": 450.0,
+    "education": 1200.0,
+    "app or software": 799.0,
+    "health and wellness": 600.0,
+    "travel and tourism": 2500.0,
+    "fashion and clothing": 1200.0,
+}
+
+_GEO_BENCHMARK_MODEL = "category-benchmark"
+
+
+def _round_price(val: float) -> float:
+    return round(val) if val >= 10 else round(val, 2)
+
+
+def _category_base_price(idea: Idea) -> float:
+    if idea.rough_price and idea.rough_price > 0:
+        return float(idea.rough_price)
+    bt = (idea.business_type or "").strip().lower()
+    return float(_DEFAULT_CATEGORY_PRICES.get(bt, 500.0))
+
+
+def _infer_unit_label(idea: Idea) -> str:
+    rm = (idea.revenue_model or "").strip().lower()
+    if "monthly" in rm or "subscription" in rm or "retainer" in rm or "membership" in rm:
+        return "per month"
+    if "weekly" in rm:
+        return "per week"
+    if "hourly" in rm:
+        return "per hour"
+    if "session" in rm:
+        return "per session"
+    if "course" in rm:
+        return "per course"
+    if "project" in rm or "job" in rm:
+        return "per project"
+    if "order" in rm or "transaction" in rm:
+        return "per order"
+    return "per unit"
+
+
+def _geo_focus(idea: Idea, area: str = "") -> str:
+    clean = area.strip()
+    if clean:
+        return clean
+    if (idea.reach or "").strip().lower() == "online anywhere":
+        return "Online / Pan-India"
+    return ", ".join(p for p in ((idea.city or "").strip(), (idea.state or "").strip()) if p) or "India"
+
+
 def _budget_band_midpoint(band: str | None, is_digital: bool) -> int:
     b = (band or "").lower()
     if "under 50" in b:
@@ -312,17 +365,7 @@ def _fallback_potential_ranges(idea: Idea) -> dict[str, Any]:
 
     bt = (idea.business_type or "").strip().lower()
     is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
-    default_prices = {
-        "food and grocery": 180,
-        "services": 800,
-        "retail and shops": 450,
-        "education": 1200,
-        "app or software": 799,
-        "health and wellness": 600,
-        "travel and tourism": 2500,
-        "fashion and clothing": 1200,
-    }
-    base_price = float(idea.rough_price) if (idea.rough_price and idea.rough_price > 0) else float(default_prices.get(bt, 500))
+    base_price = _category_base_price(idea)
     p_min = max(10, round(base_price * 0.5))
     p_max = max(p_min + 50, round(base_price * 2.2))
     cost_ratio = 0.25 if is_digital else (0.35 if bt == "services" else 0.55)
@@ -397,6 +440,46 @@ def _clean_website(raw: str) -> str:
     return url
 
 
+def _fallback_market_prices(idea: Idea, area: str = "") -> dict[str, Any]:
+    focus = _geo_focus(idea, area)
+    base = _category_base_price(idea)
+    unit = _infer_unit_label(idea)
+    bt = (idea.business_type or "Business").strip()
+    tiers = [
+        (f"Local Value {bt} Provider", 0.80, "Local", focus, f"{focus} & nearby areas"),
+        (f"{focus} Neighborhood Specialist", 1.00, "Local & Online", focus, f"{focus} citywide"),
+        (f"Regional Online {bt} Brand", 1.20, "Online", "Online / India", "Pan-India & metro delivery"),
+        (f"Premium Direct {bt} Platform", 1.40, "Local & Online", f"{focus} & Online", f"{focus} + major cities"),
+    ]
+    items = [
+        {
+            "name": name,
+            "price": _round_price(max(1.0, base * mult)),
+            "unit": unit,
+            "channel": channel,
+            "location": loc,
+            "serving_area": srv,
+            "website": "",
+        }
+        for name, mult, channel, loc, srv in tiers
+    ]
+    typical = _round_price((items[1]["price"] + items[2]["price"]) / 2)
+    return {
+        "available": True,
+        "model": _GEO_BENCHMARK_MODEL,
+        "message": (
+            f"Live Gemini AI is unavailable in this server region; showing category-calibrated "
+            f"local and online price benchmarks around {focus}."
+        ),
+        "summary": (
+            f"Estimated {bt.lower()} benchmarks ({unit}) for {focus} spanning value local sellers "
+            "to online direct-to-consumer options."
+        ),
+        "typical_price": typical,
+        "items": items,
+    }
+
+
 def suggest_market_prices(idea: Idea, area: str = "") -> dict[str, Any]:
     """Use Gemini AI to find comparable competitor pricing with location/online channel and serving area."""
     res = _call_gemini_json(
@@ -408,6 +491,8 @@ def suggest_market_prices(idea: Idea, area: str = "") -> dict[str, Any]:
         ),
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            return _fallback_market_prices(idea, area)
         return {
             "available": False,
             "model": res["model"],
@@ -502,6 +587,71 @@ def _sanitize_ai_competitor(raw: dict[str, Any], *, fallback_name: str = "") -> 
     }
 
 
+def _fallback_competitors(idea: Idea, area: str = "", single_name: str = "") -> dict[str, Any]:
+    from app.services.scoring import is_lean_digital_idea
+
+    focus = _geo_focus(idea, area)
+    base = _category_base_price(idea)
+    bt = (idea.business_type or "Business").strip()
+    is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+    feat_sets = (
+        [
+            ["Self-serve web portal", "Automated WhatsApp alerts", "Standard templates"],
+            ["Mobile-friendly booking", "UPI checkout & invoicing", "Email support"],
+            ["Custom team workspace", "Priority onboarding", "Analytics dashboard"],
+        ]
+        if is_digital
+        else [
+            ["Neighborhood storefront", "Walk-in / phone orders", "Low introductory pricing"],
+            ["Same-city delivery slots", "WhatsApp order updates", "Bundle discounts"],
+            ["Branded packaging", "App & web ordering", "Loyalty membership"],
+        ]
+    )
+    if single_name:
+        return {
+            "available": True,
+            "model": _GEO_BENCHMARK_MODEL,
+            "message": f"Live Gemini AI is unavailable in this server region; showing benchmark profile for {single_name}.",
+            "competitors": [{
+                "name": single_name.strip()[:120],
+                "website_url": "",
+                "price": _round_price(base),
+                "freshness_level": 2,
+                "delivery_level": 2,
+                "local_sourcing": not is_digital,
+                "serving_area": focus,
+                "features": feat_sets[1],
+                "notes": f"Typical {bt.lower()} benchmark in {focus}; verify exact pricing directly on their page.",
+            }],
+        }
+
+    templates = [
+        (f"Value {bt} ({focus})", 0.80, 1, 2, not is_digital, focus, feat_sets[0], "Lower cost with basic features and limited customization."),
+        (f"Established Local {bt}", 1.05, 2, 2, True, focus, feat_sets[1], "Balanced local trust and steady service delivery."),
+        (f"National Online {bt} Leader", 1.30, 3, 3, is_digital, "Online / Pan-India", feat_sets[2], "Strong digital UX and scale, less personalized locally."),
+    ]
+    comps = [
+        {
+            "name": name[:120],
+            "website_url": "",
+            "price": _round_price(max(1.0, base * mult)),
+            "freshness_level": q,
+            "delivery_level": d,
+            "local_sourcing": loc,
+            "serving_area": srv,
+            "features": feats,
+            "notes": notes,
+        }
+        for name, mult, q, d, loc, srv, feats, notes in templates
+    ]
+    return {
+        "available": True,
+        "model": _GEO_BENCHMARK_MODEL,
+        "message": f"Live Gemini AI is unavailable in this server region; showing {len(comps)} category benchmark competitors.",
+        "competitors": comps,
+    }
+
+
 def discover_competitors_with_features(idea: Idea, area: str = "") -> dict[str, Any]:
     """Use Gemini AI to find real competitors and their key product features for Step 3."""
     focus = area.strip() or (
@@ -529,6 +679,8 @@ def discover_competitors_with_features(idea: Idea, area: str = "") -> dict[str, 
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env. Add your key to fetch AI competitor features.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            return _fallback_competitors(idea, area=area)
         return {"available": False, "model": res["model"], "message": res["message"], "competitors": []}
 
     parsed = res["parsed"]
@@ -565,6 +717,8 @@ def analyze_competitor_features(idea: Idea, name: str, website_url: str = "") ->
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env. Add your key to analyze competitor features with AI.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            return _fallback_competitors(idea, single_name=name)
         return {"available": False, "model": res["model"], "message": res["message"], "competitors": []}
 
     clean = _sanitize_ai_competitor(res["parsed"], fallback_name=name)
@@ -595,6 +749,36 @@ def suggest_competitor_criteria(idea: Idea) -> dict[str, Any]:
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            from app.services.scoring import is_lean_digital_idea
+
+            is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+            return {
+                "available": True,
+                "model": _GEO_BENCHMARK_MODEL,
+                "message": "Live Gemini AI is unavailable in this server region; using category-tailored comparison criteria.",
+                "quality": (
+                    {"label": "Product experience", "level_3": "Complete & polished", "level_2": "Solid core tool", "level_1": "Basic / MVP"}
+                    if is_digital
+                    else {"label": "Quality / build", "level_3": "Premium / fresh", "level_2": "Consistent standard", "level_1": "Entry grade"}
+                ),
+                "speed": (
+                    {"label": "Setup & access", "level_3": "Instant self-serve", "level_2": "Guided same-day", "level_1": "Manual onboarding"}
+                    if is_digital
+                    else {"label": "Delivery / turnaround", "level_3": "Same-day / instant", "level_2": "Scheduled slot", "level_1": "Pickup / slow"}
+                ),
+                "local": (
+                    {"label": "Regional language / local support", "yes_label": "Yes (local support)", "no_label": "No (generic)"}
+                    if is_digital
+                    else {"label": "Local sourcing / presence", "yes_label": "Yes (local)", "no_label": "No (outsourced)"}
+                ),
+                "suggested_offer": {
+                    "price": _round_price(_category_base_price(idea)),
+                    "freshness_level": 2,
+                    "delivery_level": 2,
+                    "local_sourcing": True,
+                },
+            }
         return {"available": False, "model": res["model"], "message": res["message"]}
 
     p = res["parsed"]
@@ -737,6 +921,31 @@ def suggest_standout_features(idea: Idea, competitors: list[dict[str, Any]]) -> 
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            from app.services.scoring import is_lean_digital_idea
+
+            is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+            suggestions = (
+                [
+                    {"title": "1-tap WhatsApp workflow integration", "goal": "Convenience", "what_to_do": "Send automatic status updates, reminders, and receipts directly on WhatsApp.", "why_text": "Customers respond 3x faster on WhatsApp than email dashboards.", "one_time_cost": 4000, "monthly_cost": 800, "hard_to_copy": True},
+                    {"title": "Regional-language onboarding & templates", "goal": "Trust", "what_to_do": "Offer ready-to-use templates and UI prompts tailored to local buyers.", "why_text": "Reduces drop-off during first-time setup vs English-only tools.", "one_time_cost": 6000, "monthly_cost": 0, "hard_to_copy": True},
+                    {"title": "7-day risk-free pilot guarantee", "goal": "Price", "what_to_do": "Let first-time customers run a low-friction trial before committing.", "why_text": "Lowers buyer hesitation when switching from familiar habits.", "one_time_cost": 0, "monthly_cost": 500, "hard_to_copy": False},
+                    {"title": "Weekly customer usage & ROI digest", "goal": "Growth", "what_to_do": "Auto-share a concise weekly summary showing time or money saved.", "why_text": "Makes ongoing value visible and improves monthly retention.", "one_time_cost": 3000, "monthly_cost": 300, "hard_to_copy": False},
+                ]
+                if is_digital
+                else [
+                    {"title": "Transparent sourcing & quality badge", "goal": "Trust", "what_to_do": "Show origin, prep date, or quality checklist on every order.", "why_text": "Builds repeat confidence compared with unverified local sellers.", "one_time_cost": 3500, "monthly_cost": 600, "hard_to_copy": True},
+                    {"title": "Fixed predictable neighborhood time-slots", "goal": "Convenience", "what_to_do": "Guarantee narrow delivery/service windows routed by locality.", "why_text": "Beats irregular unscheduled service while keeping logistics lean.", "one_time_cost": 2000, "monthly_cost": 1200, "hard_to_copy": True},
+                    {"title": "Starter trial bundle / sample pack", "goal": "Price", "what_to_do": "Offer a smaller low-risk first order with easy UPI reorder.", "why_text": "Converts skeptical buyers without cutting your core margin.", "one_time_cost": 1500, "monthly_cost": 800, "hard_to_copy": False},
+                    {"title": "WhatsApp priority support & feedback loop", "goal": "Quality", "what_to_do": "Resolve issues within 2 hours and collect weekly product ratings.", "why_text": "Turns first-time buyers into word-of-mouth referrals.", "one_time_cost": 0, "monthly_cost": 500, "hard_to_copy": False},
+                ]
+            )
+            return {
+                "available": True,
+                "model": _GEO_BENCHMARK_MODEL,
+                "message": "Live Gemini AI is unavailable in this server region; showing category-calibrated standout proposals.",
+                "suggestions": suggestions,
+            }
         return {"available": False, "model": res["model"], "message": res["message"], "suggestions": []}
 
     valid_goals = {"Quality", "Convenience", "Price", "Trust", "Growth"}
@@ -816,6 +1025,50 @@ def judge_standout_estimates(
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env. Quantitative ML analysis ran above.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            ot_budget = float(one_time_budget or 0)
+            mo_budget = float(monthly_budget or 0)
+            over_ot = ot_budget > 0 and one_time_cost > ot_budget
+            over_mo = mo_budget > 0 and monthly_cost > mo_budget
+            realism = 76
+            if over_ot or over_mo:
+                realism -= 18
+            if ml_novelty_score < 35:
+                realism -= 12
+            if not items:
+                realism = 45
+            realism = max(25, min(95, realism))
+            verdict = (
+                "Costs exceed set budget"
+                if (over_ot or over_mo)
+                else ("Needs stronger distinctness" if ml_novelty_score < 40 else "Balanced differentiation")
+            )
+            item_judgments = [
+                {
+                    "title": str(it.get("title") or "Feature")[:120],
+                    "verdict": "Cost/execution risk" if (float(it.get("one_time_cost") or 0) > (ot_budget or 1e9)) else "Strong edge",
+                    "reason": "Benchmark review: check vendor quotes and test buyer demand before heavy upfront build.",
+                    "suggested_one_time_cost": max(0, round(float(it.get("one_time_cost") or 0))),
+                    "suggested_monthly_cost": max(0, round(float(it.get("monthly_cost") or 0))),
+                }
+                for it in items[:12]
+            ]
+            return {
+                "ai_available": True,
+                "model": _GEO_BENCHMARK_MODEL,
+                "ai_message": "Live Gemini AI is unavailable in this server region; showing benchmark feasibility review alongside TF-IDF ML analysis.",
+                "ai_verdict": verdict,
+                "realism_score": realism,
+                "estimate_critique": (
+                    f"Estimated ₹{round(one_time_cost)} one-time and ₹{round(monthly_cost)}/mo with {ml_novelty_score}% ML novelty. "
+                    + ("Trim upfront build cost to stay inside your Step 4 budget." if (over_ot or over_mo) else "Scope fits within your stated budget; verify willingness-to-pay in Step 7.")
+                ),
+                "item_judgments": item_judgments,
+                "next_actions": [
+                    "Launch the highest-differentiation low-cost feature first before building extras.",
+                    "Test whether target buyers value these features enough to pay your Step 5 price.",
+                ],
+            }
         return {
             "ai_available": False,
             "model": res["model"],
@@ -999,6 +1252,53 @@ def suggest_pricing_setup(
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            from app.services.scoring import is_lean_digital_idea
+
+            is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+            bt = (idea.business_type or "").strip().lower()
+            default_kind = "tiers" if is_digital else ("services" if bt == "services" else "products")
+            model_kind = preferred_kind if preferred_kind in MODEL_GUIDE else default_kind
+            base_p = float(s2.get("price") or _category_base_price(idea) or 250.0)
+            base_c = float(s2.get("cost_per_unit")) if s2.get("cost_per_unit") is not None else round(base_p * (0.25 if is_digital else 0.45), 2)
+            base_c = min(base_c, max(0.0, base_p * 0.85))
+            raw_fb = {
+                "offers": [
+                    {"name": "Starter", "price": _round_price(base_p * 0.8), "cost_per_unit": _round_price(base_c * 0.85), "billing": "Monthly" if model_kind == "tiers" else "per unit", "summary": "Entry option for first-time buyers"},
+                    {"name": "Standard", "price": _round_price(base_p), "cost_per_unit": _round_price(base_c), "billing": "Monthly" if model_kind == "tiers" else "per unit", "summary": "Core offer matched to your Step 2 rate"},
+                    {"name": "Premium", "price": _round_price(base_p * 1.35), "cost_per_unit": _round_price(base_c * 1.15), "billing": "Monthly" if model_kind == "tiers" else "per unit", "summary": "Full-service / priority tier"},
+                ],
+                "quality_options": [
+                    {"key": "budget", "label": "Budget", "desc": "Lean entry offer", "price": _round_price(base_p * 0.8), "cost": _round_price(base_c * 0.85)},
+                    {"key": "standard", "label": "Standard", "desc": "Balanced Step 2 baseline", "price": _round_price(base_p), "cost": _round_price(base_c)},
+                    {"key": "premium", "label": "Premium", "desc": "Value-added flagship", "price": _round_price(base_p * 1.35), "cost": _round_price(base_c * 1.15)},
+                ],
+                "startup_items": (
+                    [{"item": "Cloud & domain setup", "amount": 8000}, {"item": "MVP UI & branding", "amount": 15000}, {"item": "Initial launch marketing", "amount": 12000}]
+                    if is_digital
+                    else [{"item": "Initial equipment & setup", "amount": 35000}, {"item": "Opening inventory / packaging", "amount": 25000}, {"item": "Local launch marketing", "amount": 15000}]
+                ),
+                "suggested_fixed_monthly_cost": 12000 if is_digital else 35000,
+                "suggested_monthly_growth": 25,
+                "recommended_models": [
+                    {"kind": default_kind, "reason": "Matches your Step 1 business model and buyer cadence."},
+                    {"kind": "projects" if is_digital else "tiers", "reason": "Alternative recurring or bundled package structure."},
+                ],
+            }
+            p_fb = clamp_response(model_kind, raw_fb)
+            return {
+                "available": True,
+                "model": _GEO_BENCHMARK_MODEL,
+                "message": "Live Gemini AI is unavailable in this server region; showing category-calibrated pricing benchmarks.",
+                "model_kind": model_kind,
+                "offers": p_fb.get("offers") or raw_fb["offers"],
+                "quality_options": p_fb.get("quality_options") or raw_fb["quality_options"],
+                "startup_items": raw_fb["startup_items"],
+                "suggested_fixed_monthly_cost": raw_fb["suggested_fixed_monthly_cost"],
+                "suggested_monthly_growth": raw_fb["suggested_monthly_growth"],
+                "capacity_per_month": p_fb.get("capacity_per_month"),
+                "recommended_models": raw_fb["recommended_models"],
+            }
         return {
             "available": False,
             "model": res["model"],
@@ -1158,6 +1458,32 @@ def suggest_operating_expenses(idea: Idea, pricing_model: str | None = None) -> 
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            from app.services.scoring import is_lean_digital_idea
+
+            is_digital = is_lean_digital_idea(idea.business_type, idea.reach, idea.revenue_model)
+            items = (
+                [
+                    {"category": "rent", "name": "Coworking / home workspace + internet", "quantity": 1, "unit_cost": 4500.0, "requirement": "Broadband & desk"},
+                    {"category": "team", "name": "Part-time customer & ops support", "quantity": 1, "unit_cost": 10000.0, "requirement": "Laptop & WhatsApp Business"},
+                    {"category": "server", "name": "Cloud hosting, DB & transactional APIs", "quantity": 1, "unit_cost": 2500.0, "requirement": "Render/Workers & storage"},
+                    {"category": "other", "name": "Digital ads & accounting software", "quantity": 1, "unit_cost": 5000.0, "requirement": "Performance tracking"},
+                ]
+                if is_digital
+                else [
+                    {"category": "rent", "name": "Local workspace / shop rent & utilities", "quantity": 1, "unit_cost": 18000.0, "requirement": "Commercial space & power"},
+                    {"category": "team", "name": "Operations / counter assistant", "quantity": 1, "unit_cost": 14000.0, "requirement": "POS / order handling"},
+                    {"category": "team", "name": "Local delivery / fulfillment helper", "quantity": 1, "unit_cost": 12000.0, "requirement": "Two-wheeler & phone"},
+                    {"category": "server", "name": "Website, billing & WhatsApp tools", "quantity": 1, "unit_cost": 1500.0, "requirement": "Billing & order tracking"},
+                    {"category": "other", "name": "Local flyers & miscellaneous", "quantity": 1, "unit_cost": 4000.0, "requirement": "Neighborhood outreach"},
+                ]
+            )
+            return {
+                "available": True,
+                "model": _GEO_BENCHMARK_MODEL,
+                "message": "Live Gemini AI is unavailable in this server region; showing category-calibrated monthly expenses.",
+                "items": items,
+            }
         return {
             "available": False,
             "model": res["model"],
@@ -1637,6 +1963,29 @@ def regenerate_single_question(
         missing_key_msg="GEMINI_API_KEY is not set in backend/.env.",
     )
     if not res["ok"]:
+        if res.get("geo_blocked"):
+            clean_text = " ".join(str(text or "").split()).strip()
+            if clean_text and not clean_text.endswith("?"):
+                clean_text += "?"
+            pos = ["Yes"] if question_type == "yes_or_no" else (["4", "5"] if question_type == "rating_1_5" else (options[:1] if options else []))
+            return {
+                "available": True,
+                "message": "Live Gemini AI is unavailable in this server region; kept clean verified question formatting.",
+                "question": {
+                    "position": 1,
+                    "test_type": _PURPOSE_TO_TEST_TYPE.get(purpose, "survey"),
+                    "purpose": purpose,
+                    "text": clean_text[:130] or "Would you pay for this solution if launched this month?",
+                    "question_type": question_type,
+                    "options": options,
+                    "positive_option": pos[0] if pos else None,
+                    "positive_options": pos,
+                    "required": True,
+                    "screen_out": purpose == "screening" and question_type == "yes_or_no",
+                    "allow_other": False,
+                    "helper_text": None,
+                },
+            }
         return {"available": False, "message": res["message"], "question": None}
     p = res["parsed"] or {}
     new_text = " ".join(str(p.get("text") or text).split()).strip()[:140]

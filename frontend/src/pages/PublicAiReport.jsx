@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import AiReportDashboard from "../components/AiReportDashboard";
+import PageLoader from "../components/PageLoader";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
@@ -40,9 +41,11 @@ export default function PublicAiReport() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-[1120px] px-4 py-10 text-sm text-[#737373]">
-        Loading shared AI Business Validation Report...
-      </div>
+      <PageLoader
+        maxWidth="max-w-[1160px]"
+        title="Loading shared AI validation report"
+        subtitle="Verifying report snapshot, Fact Pack citations, and financial charts..."
+      />
     );
   }
 

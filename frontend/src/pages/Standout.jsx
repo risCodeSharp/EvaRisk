@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { resolveCriteria } from "../lib/compare";
@@ -489,7 +490,16 @@ export default function Standout() {
   };
 
   if (error && !library) return <StepError id={id} current={4} error={error} />;
-  if (!library) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!library) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={4}
+        title="Loading Step 4 · Stand out"
+        subtitle="Loading feature library, competitor capabilities, and novelty scoring..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">

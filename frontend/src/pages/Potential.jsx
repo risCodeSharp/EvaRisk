@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, ExternalLink
 import { api } from "../lib/api";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import { scorePotential, isLeanDigitalIdea, defaultMarketPrice, BAND_NAMES, BAND_COLORS, BAND_WIDTHS } from "../lib/scoring";
 import {
@@ -385,7 +386,16 @@ export default function Potential() {
   };
 
   if (error && !form) return <StepError id={id} current={2} error={error} />;
-  if (!form) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!form) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={2}
+        title="Loading Step 2 · Potential & unit economics"
+        subtitle="Loading pricing, budget, demand assumptions, and reality checks..."
+      />
+    );
+  }
 
   const filledCount = 7 - r.unfilled.length;
 

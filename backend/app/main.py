@@ -1,4 +1,5 @@
 import os
+import re
 import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -65,20 +66,47 @@ if str(engine.url).startswith("sqlite"):
         if fcols and "ml_insights_json" not in fcols:
             conn.execute(text("ALTER TABLE final_summaries ADD COLUMN ml_insights_json TEXT"))
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 logger = logging.getLogger("evarisk")
-
-
-@app.exception_handler(Exception)
-async def _unhandled_exception_handler(request: Request, exc: Exception):
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # CORS configuration
 _cors_raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 _cors_origins = [o.strip().rstrip("/") for o in _cors_raw.split(",") if o.strip()]
 _cors_regex = os.getenv("CORS_ORIGIN_REGEX", r"https://.*\.(pages|workers)\.dev").strip() or None
+_cors_regex_compiled = re.compile(_cors_regex) if _cors_regex else None
+
+
+def _cors_headers_for(request: Request) -> dict[str, str]:
+    """Attach CORS headers manually when an error bypasses CORSMiddleware."""
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if not origin:
+        return {}
+    allowed = origin in _cors_origins or bool(_cors_regex_compiled and _cors_regex_compiled.fullmatch(origin))
+    if not allowed:
+        return {}
+    return {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Credentials": "true",
+        "Vary": "Origin",
+    }
+
+
+@app.exception_handler(RateLimitExceeded)
+async def _rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    res = _rate_limit_exceeded_handler(request, exc)
+    for key, val in _cors_headers_for(request).items():
+        res.headers[key] = val
+    return res
+
+
+@app.exception_handler(Exception)
+async def _unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+        headers=_cors_headers_for(request),
+    )
 
 app.add_middleware(
     CORSMiddleware,

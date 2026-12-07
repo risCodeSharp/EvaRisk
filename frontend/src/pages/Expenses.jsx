@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
 import { calculatePricing, formatInr } from "../lib/pricing";
@@ -289,7 +290,16 @@ export default function Expenses() {
   };
 
   if (error && !items) return <StepError id={id} current={6} error={error} />;
-  if (!items) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!items) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={6}
+        title="Loading Step 6 · Expenses & team"
+        subtitle="Loading office rent, team roles, servers, and pricing handoff totals..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">

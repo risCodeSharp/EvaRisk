@@ -18,6 +18,7 @@ import {
 } from "../lib/semanticTokens";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 
 const FIELDS = [
   "title", "business_type", "idea_text", "who_for", "problem", "revenue_model",
@@ -237,7 +238,16 @@ export default function Idea() {
   };
 
   if (error && !form) return <StepError id={id} current={1} error={error} />;
-  if (!form) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!form) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={1}
+        title="Loading Step 1 · Your idea"
+        subtitle="Loading your saved concept, target audience, and uploaded notes..."
+      />
+    );
+  }
 
   const revenueOptions = REVENUE_MODELS[form.business_type] || [];
   const hints = clarity(form);

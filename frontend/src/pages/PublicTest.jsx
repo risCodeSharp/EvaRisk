@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Share2 } from "lucide-react";
+import PageLoader from "../components/PageLoader";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
@@ -214,7 +215,18 @@ export default function PublicTest() {
     );
   }
 
-  if (!formMeta) return <div className="min-h-screen bg-[#FAFAFA] p-8 text-center text-sm text-[#737373]">Loading customer survey...</div>;
+  if (!formMeta) {
+    return (
+      <div className="min-h-screen bg-[var(--page)]">
+        <PageLoader
+          variant="compact"
+          maxWidth="max-w-xl"
+          title="Loading 1-minute customer survey"
+          subtitle="Preparing quick questions tailored to this business idea..."
+        />
+      </div>
+    );
+  }
 
   if (doneMsg) {
     return (

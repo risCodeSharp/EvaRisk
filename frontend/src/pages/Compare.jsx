@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronDown, GitCompareArrows } from "lucide-react";
 import { api } from "../lib/api";
+import PageLoader from "../components/PageLoader";
 
 const card =
   "rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
@@ -140,7 +141,15 @@ export default function Compare() {
   };
 
   if (error && !ideas) return <p className="p-6 text-sm text-[var(--danger)]">{error}</p>;
-  if (!ideas) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!ideas) {
+    return (
+      <PageLoader
+        variant="table"
+        title="Loading comparison workspace"
+        subtitle="Fetching your validated ideas for side-by-side scoring comparison..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">

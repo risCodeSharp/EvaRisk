@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import AiReportDashboard from "../components/AiReportDashboard";
 import { api, getToken } from "../lib/api";
 import { formatInr } from "../lib/pricing";
@@ -107,7 +108,16 @@ export default function Summary() {
       </div>
     );
   }
-  if (!data) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!data) {
+    return (
+      <PageLoader
+        stepId={!isPublic ? id : null}
+        currentStep={!isPublic ? 8 : null}
+        title={isPublic ? "Loading shared validation summary" : "Loading Step 8 · Final summary"}
+        subtitle="Aggregating scorecards, cash projections, ML insights, and cited sources..."
+      />
+    );
+  }
 
   const h = data.headline;
   const shareUrl = data.share_token ? `${window.location.origin}/s/${data.share_token}` : "";

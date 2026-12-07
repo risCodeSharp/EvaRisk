@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, getToken } from "../lib/api";
+import PageLoader from "./PageLoader";
 import { formatInr } from "../lib/pricing";
 import {
   ALERT_DANGER,
@@ -556,12 +557,12 @@ export default function AiReportDashboard({
 
   if (loading) {
     return (
-      <div className={card}>
-        <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand)]" />
-          <span>Loading saved AI validation report...</span>
-        </div>
-      </div>
+      <PageLoader
+        inline
+        variant="compact"
+        title="Loading saved AI validation report"
+        subtitle="Fetching generated chapters, verified Fact Pack references, and PDF export state..."
+      />
     );
   }
 

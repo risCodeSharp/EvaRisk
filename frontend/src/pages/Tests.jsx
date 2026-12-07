@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import PriceThreadBanner from "../components/PriceThreadBanner";
+import PageLoader from "../components/PageLoader";
 import { api, getToken } from "../lib/api";
 import { evaluateEvidence } from "../lib/evidence";
 import {
@@ -927,7 +928,16 @@ export default function Tests() {
     return out;
   }, [ev.flags, stateData]);
 
-  if (loading) return <div className="p-8 text-sm text-[#737373]">Loading Step 7 validation studio...</div>;
+  if (loading) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={7}
+        title="Loading Step 7 · Validation studio"
+        subtitle="Loading customer survey questions, QR links, and Bayesian evidence score..."
+      />
+    );
+  }
 
   const isMarketplace = stateData?.pricing_model === "commission";
   const inviteMsg = `I'm testing a new idea for ${stateData?.who_for || "people like you"}. It takes 1 minute and your honest answers help me decide whether to build it: ${buyerShareUrl || "[your test link]"}`;

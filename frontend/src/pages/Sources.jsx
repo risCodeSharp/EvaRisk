@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import StepBar from "../components/StepBar";
+import PageLoader from "../components/PageLoader";
 import { api } from "../lib/api";
 
 export default function Sources() {
@@ -26,7 +27,17 @@ export default function Sources() {
   }, [id]);
 
   if (error && !sources) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
-  if (!sources) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!sources) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={8}
+        variant="table"
+        title="Loading linked sources"
+        subtitle="Collecting competitor page citations, assumptions, and rule versions..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">

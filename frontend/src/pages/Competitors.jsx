@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import {
@@ -430,7 +431,16 @@ export default function Competitors() {
   };
 
   if (error && !rows) return <StepError id={id} current={3} error={error} />;
-  if (!rows) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!rows) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={3}
+        title="Loading Step 3 · Competitors"
+        subtitle="Pulling competitor benchmarks, your offer details, and comparison checks..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">

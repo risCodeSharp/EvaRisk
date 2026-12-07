@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Copy, ExternalLink, GitCompareArrows, Lightbulb, Plus, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import { UI } from "../components/ui";
+import PageLoader from "../components/PageLoader";
 
 const STEP_ROUTE = {
   1: "idea",
@@ -94,7 +95,14 @@ export default function Dashboard() {
           {error}
         </p>
       )}
-      {ideas === null && !error && <p className="text-sm text-[#737373]">Loading your ideas...</p>}
+      {ideas === null && !error && (
+        <PageLoader
+          inline
+          variant="table"
+          title="Loading your ideas"
+          subtitle="Fetching saved startup ideas, validation progress, and success estimates..."
+        />
+      )}
       {ideas?.length === 0 && (
         <div className={`${UI.card} py-12 text-center`}>
           <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#FEE2E2] text-[#DC2626]">

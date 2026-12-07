@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, KeyRound, MailCheck, Save, Trash2, User as UserIcon } from "lucide-react";
 import { api, clearSession, getToken } from "../lib/api";
+import PageLoader from "../components/PageLoader";
 
 const BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3.5";
@@ -133,7 +134,16 @@ export default function Settings() {
   };
 
   if (error && !user) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
-  if (!user) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!user) {
+    return (
+      <PageLoader
+        variant="compact"
+        maxWidth="max-w-2xl"
+        title="Loading account settings"
+        subtitle="Fetching your profile, verification status, and export preferences..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">

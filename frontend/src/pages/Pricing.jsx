@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, CheckCircle2, HelpCircle, Plus, Save, ShieldAlert, Sparkles, Star, Target } from "lucide-react";
 import StepBar from "../components/StepBar";
 import StepError from "../components/StepError";
+import PageLoader from "../components/PageLoader";
 import PriceThreadBanner from "../components/PriceThreadBanner";
 import ConfirmRemoveButton from "../components/ConfirmRemoveButton";
 import { api } from "../lib/api";
@@ -800,7 +801,16 @@ export default function Pricing() {
   };
 
   if (error && !startupItems) return <StepError id={id} current={5} error={error} />;
-  if (!startupItems) return <p className="p-6 text-sm text-[var(--muted)]">Loading...</p>;
+  if (!startupItems) {
+    return (
+      <PageLoader
+        stepId={id}
+        currentStep={5}
+        title="Loading Step 5 · Pricing & runway"
+        subtitle="Calculating break-even units, sensitivity scenarios, and Monte Carlo risk..."
+      />
+    );
+  }
 
   const displayMonths = res && !res.impossible
     ? res.timeline.slice(0, Math.min(36, Math.max(12, res.paybackMonth || 12)))

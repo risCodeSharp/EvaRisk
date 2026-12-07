@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cpu, History, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
+import PageLoader from "../components/PageLoader";
 
 const card = "rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const box = "mt-1.5 h-10 w-full rounded-lg border border-[#D4D4D4] bg-white px-3 text-sm text-[#171717] transition-colors focus:border-[#DC2626]";
@@ -68,7 +69,15 @@ export default function Admin() {
   };
 
   if (error && !data) return <p className="p-6 text-sm text-[#DC2626]">{error}</p>;
-  if (!data || !pot) return <p className="p-6 text-sm text-[#737373]">Loading...</p>;
+  if (!data || !pot) {
+    return (
+      <PageLoader
+        variant="table"
+        title="Loading admin controls"
+        subtitle="Loading scoring rule versions, weight presets, and AI cost telemetry..."
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1120px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
